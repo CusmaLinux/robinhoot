@@ -47,10 +47,14 @@ again and compare it with that private owner binding. Socket host binding now us
 the [admission contract](lobby-admission.md).
 The UI should retain its existing account credential and the safe room metadata.
 
-One owner can have only one active room. The same owner/request/quiz tuple
-returns exactly the original response while that room exists, even after the
-source is edited or deleted. Reusing the successful request ID for another quiz
-returns 409. A different request ID also returns 409 while the owner has a room.
+One owner can have only one unfinished active room. Confirmed durable
+finalization immediately releases that reservation; a finished room remains
+available for results for ten minutes without blocking a new creation. Pending,
+failed or unconfirmed report persistence still reserves the owner.
+The same owner/request/quiz tuple returns the original room's **current metadata**
+while retained, even after source deletion or creation of a newer room. Reusing
+that successful request ID for another quiz returns `CREATION_REQUEST_CONFLICT`.
+A fresh request ID returns `OWNER_HAS_ACTIVE_ROOM` while an unfinished room exists.
 Different owners have independent request-ID namespaces. Authentication is
 checked before every replay, including expiry and token revocation.
 
@@ -74,8 +78,9 @@ key or cascade.
 
 Rooms, owner indexes, PIN indexes, and one successful creation receipt per room
 live in memory in a single API process. Restart loses them. No cross-process
-uniqueness or recovery is promised. Expiry/cancellation and cleanup are pending
-#53; this creation slice retains rooms until process shutdown. Do not deploy
+uniqueness or recovery is promised. Lifecycle closure removes its room receipt;
+finished rooms and their receipts expire ten minutes after confirmed finalization.
+Reads and reconnects never extend that window. Do not deploy
 multiple replicas for shared live rooms. No database migration is required.
 
 ## Errors
@@ -86,7 +91,7 @@ multiple replicas for shared live rooms. No database migration is required.
 | 400 | `QUIZ_NOT_HOSTABLE` | Owned incomplete draft; show field errors, edit source, retry |
 | 401 | Existing account auth response | Missing, invalid, expired, or revoked token; authenticate again |
 | 404 | `QUIZ_NOT_FOUND` | Missing or foreign source, identical for users/admins |
-| 409 | `OWNER_HAS_ACTIVE_ROOM` | A different creation request for an owner with a room |
+| 409 | `OWNER_HAS_ACTIVE_ROOM` | A fresh creation request for an owner with an unfinished active room |
 | 409 | `CREATION_REQUEST_CONFLICT` | Successful request ID reused with a different quiz |
 | 503 | `PIN_ALLOCATION_EXHAUSTED` | 32 collisions; retry the same request |
 
@@ -144,3 +149,24 @@ current metadata with `question_open` or `question_reveal` phase. It still omits
 question content and correctness; see the [live-question contract](live-question.md).
 
 See the [True/False contract](true-false.md) for fixed choices and snapshot/report version compatibility.
+
+## Start another game after completion
+
+After a confirmed `phase:finished` acknowledgement, `game.finished` event or
+authorized synchronized snapshot, the UI may discard that finished **hosting**
+context and POST `/rooms` with a fresh requestId. Use a fresh Socket.IO connection
+to `host.bind` the new room: each socket remains bound to one room. Preserve the
+previous guests' room IDs and credentials for their remaining results window.
+Do not cancel the old room to make capacity; finished cancellation is rejected.
+
+A timeout, `REPORT_SAVE_FAILED`, `finalizing:true` or report history alone does
+not confirm live finalization. Retry the exact accepted finish command and
+revision until its outcome is known. Retrying the old POST request recovers the
+old room and intentionally does not start a new game. Old guest reconnects, host
+binds/disconnects, finish retries and cleanup do not modify the new reservation
+or PIN. Durable report history is independent of live retention; restart can
+truncate live access.
+
+This API correction has a separate PR from merged #84. UI adaptation belongs to
+the UI repository; it does not certify or reopen #63, UI-17 or broader pilot,
+restart-recovery or PIN-reuse acceptance.

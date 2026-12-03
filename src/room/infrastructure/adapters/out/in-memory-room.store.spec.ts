@@ -10,6 +10,71 @@ describe('In-memory room creation', () => {
   };
   const input = { ownerId: 'owner', quizId: 'quiz', requestId: 'request' };
 
+  it('recovers each retained creation after newer rooms exist without rereading quizzes', async () => {
+    const store = new InMemoryRoomStore();
+    const first = await store.create(input, () => Promise.resolve(snapshot));
+    store.mutate(first.roomId, (room) => ({ ...room, phase: 'finished' }));
+    const secondInput = { ...input, requestId: 'second' };
+    const second = await store.create(secondInput, () =>
+      Promise.resolve(snapshot),
+    );
+    store.mutate(second.roomId, (room) => ({ ...room, phase: 'finished' }));
+    const third = await store.create({ ...input, requestId: 'third' }, () =>
+      Promise.resolve(snapshot),
+    );
+    const deletedSource = jest.fn(() =>
+      Promise.reject(new Error('Source deleted')),
+    );
+    for (const [creation, room] of [
+      [input, first],
+      [secondInput, second],
+    ] as const) {
+      expect(await store.create(creation, deletedSource)).toEqual(
+        store.findById(room.roomId),
+      );
+      await expect(
+        store.create({ ...creation, quizId: 'different' }, deletedSource),
+      ).rejects.toMatchObject({
+        message: 'Request ID was already used for another quiz',
+      });
+    }
+    expect(deletedSource).not.toHaveBeenCalled();
+    expect(store.findByPin(third.pin)?.roomId).toBe(third.roomId);
+  });
+
+  it('keeps the newer reservation and PIN through old mutations and repeated removal', async () => {
+    const store = new InMemoryRoomStore();
+    const first = await store.create(input, () => Promise.resolve(snapshot));
+    store.mutate(first.roomId, (room) => ({ ...room, phase: 'finished' }));
+    const next = await store.create({ ...input, requestId: 'next' }, () =>
+      Promise.resolve(snapshot),
+    );
+    store.mutate(first.roomId, (room) => ({
+      ...room,
+      revision: room.revision + 1,
+    }));
+    const createAnother = () =>
+      store.create({ ...input, requestId: 'another' }, () =>
+        Promise.resolve(snapshot),
+      );
+    await expect(createAnother()).rejects.toThrow(
+      'Owner already has an active room',
+    );
+    store.remove(first.roomId);
+    store.remove(first.roomId);
+    await expect(createAnother()).rejects.toThrow(
+      'Owner already has an active room',
+    );
+    expect(store.findById(next.roomId)).toEqual(next);
+    expect(store.findByPin(next.pin)).toEqual(next);
+    expect(store.findByPin(first.pin)).toBeNull();
+    store.remove(next.roomId);
+    const recreated = await store.create(input, () =>
+      Promise.resolve(snapshot),
+    );
+    expect(recreated.roomId).not.toBe(first.roomId);
+  });
+
   it('rejects a second room for an active owner', async () => {
     const store = new InMemoryRoomStore();
     await store.create(input, () => Promise.resolve(snapshot));

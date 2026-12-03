@@ -12,6 +12,7 @@ import {
 export class InMemoryRoomStore implements RoomStorePort {
   private readonly rooms = new Map<string, Room>();
   private readonly owners = new Map<string, Room>();
+  private readonly creations = new Map<string, Map<string, string>>();
   private readonly pins = new Map<string, Room>();
   private readonly pending = new Map<string, Promise<Room>>();
 
@@ -41,15 +42,14 @@ export class InMemoryRoomStore implements RoomStorePort {
     input: CreateRoomInput,
     loadSnapshot: () => Promise<QuizSnapshot>,
   ): Promise<Room> {
-    const existing = this.owners.get(input.ownerId);
+    const receipt = this.creations.get(input.ownerId)?.get(input.requestId);
+    const existing = receipt ? this.rooms.get(receipt) : undefined;
     if (existing) {
-      if (existing.creationRequestId === input.requestId) {
-        if (existing.quiz.sourceQuizId !== input.quizId)
-          throw new CreationRequestConflictError();
-        return existing;
-      }
-      throw new ActiveRoomError();
+      if (existing.quiz.sourceQuizId !== input.quizId)
+        throw new CreationRequestConflictError();
+      return existing;
     }
+    if (this.owners.has(input.ownerId)) throw new ActiveRoomError();
     const quiz = freezeSnapshot(await loadSnapshot());
     const room: Room = Object.freeze({
       roomId: randomUUID(),
@@ -64,6 +64,10 @@ export class InMemoryRoomStore implements RoomStorePort {
     });
     this.rooms.set(room.roomId, room);
     this.owners.set(input.ownerId, room);
+    const receipts =
+      this.creations.get(input.ownerId) ?? new Map<string, string>();
+    receipts.set(input.requestId, room.roomId);
+    this.creations.set(input.ownerId, receipts);
     this.pins.set(room.pin, room);
     return room;
   }
@@ -72,7 +76,11 @@ export class InMemoryRoomStore implements RoomStorePort {
     const room = this.rooms.get(roomId);
     if (!room) return;
     this.rooms.delete(roomId);
-    this.owners.delete(room.host.ownerId);
+    if (this.owners.get(room.host.ownerId)?.roomId === roomId)
+      this.owners.delete(room.host.ownerId);
+    const receipts = this.creations.get(room.host.ownerId);
+    receipts?.delete(room.creationRequestId);
+    if (!receipts?.size) this.creations.delete(room.host.ownerId);
     this.pins.delete(room.pin);
   }
 
@@ -82,7 +90,11 @@ export class InMemoryRoomStore implements RoomStorePort {
     // Synchronous mutations cannot interleave within this single-process adapter.
     const next = Object.freeze(change(current));
     this.rooms.set(roomId, next);
-    this.owners.set(next.host.ownerId, next);
+    // Retained finished rooms must never reclaim or release a newer reservation.
+    if (this.owners.get(current.host.ownerId)?.roomId === roomId) {
+      if (next.phase === 'finished') this.owners.delete(current.host.ownerId);
+      else this.owners.set(next.host.ownerId, next);
+    }
     this.pins.set(next.pin, next);
     return next;
   }

@@ -56,6 +56,10 @@ describe('Durable game finalization', () => {
       },
     );
   });
+  const createNext = () =>
+    rooms.create({ ownerId: 'owner', quizId: 'quiz', requestId: 'next' }, () =>
+      Promise.resolve(completedRoom().quiz),
+    );
   afterEach(() => {
     lifecycle.onModuleDestroy();
     jest.useRealTimers();
@@ -72,6 +76,9 @@ describe('Durable game finalization', () => {
     expect(rooms.findById(roomId)?.phase).toBe('question_reveal');
     expect(rooms.findById(roomId)?.finalizing).toBe(true);
     expect(finished).not.toHaveBeenCalled();
+    await expect(createNext()).rejects.toThrow(
+      'Owner already has an active room',
+    );
     resolve(save.mock.calls[0][0]);
     const state = await pending;
     expect(state.phase).toBe('finished');
@@ -79,6 +86,63 @@ describe('Durable game finalization', () => {
     expect(rooms.findById(roomId)?.revision).toBe(6);
     expect(finished).toHaveBeenCalledWith(state);
   });
+  it('lets the owner create again only after durable finish while preserving old results', async () => {
+    const result = await service.finish(command());
+    const next = await rooms.create(
+      { ownerId: 'owner', quizId: 'quiz', requestId: 'next' },
+      () => Promise.resolve(completedRoom().quiz),
+    );
+    expect(next.roomId).not.toBe(roomId);
+    expect(rooms.findById(roomId)?.report).toEqual(result.report);
+  });
+  it('admits one concurrent new creation and preserves old finish retries and host restoration', async () => {
+    const result = await service.finish(command());
+    const requests = await Promise.allSettled([
+      createNext(),
+      rooms.create(
+        { ownerId: 'owner', quizId: 'quiz', requestId: 'other' },
+        () => Promise.resolve(completedRoom().quiz),
+      ),
+    ]);
+    expect(requests.map((request) => request.status)).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
+    lifecycle.disconnect(roomId, 'host');
+    lifecycle.bind(roomId, 'owner', 'returned');
+    expect(await service.finish(command({ connectionId: 'returned' }))).toEqual(
+      result,
+    );
+    expect(save).toHaveBeenCalledTimes(1);
+    await expect(
+      rooms.create(
+        { ownerId: 'owner', quizId: 'quiz', requestId: 'third' },
+        () => Promise.resolve(completedRoom().quiz),
+      ),
+    ).rejects.toThrow('Owner already has an active room');
+  });
+
+  it('starts the ten-minute window at confirmed success rather than the report candidate time', async () => {
+    let release!: () => void;
+    save.mockImplementation(
+      (report) =>
+        new Promise((resolve) => {
+          release = () => resolve(report);
+        }),
+    );
+    const pending = service.finish(command());
+    jest.advanceTimersByTime(600_001);
+    expect(rooms.findById(roomId)?.phase).toBe('question_reveal');
+    release();
+    const result = await pending;
+    await createNext();
+    jest.advanceTimersByTime(599_999);
+    expect((await service.finish(command())).report).toEqual(result.report);
+    jest.advanceTimersByTime(1);
+    expect(rooms.findById(roomId)).toBeNull();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('returns the same report after a lost completion acknowledgement without another write', async () => {
     const first = await service.finish(command());
     expect(await service.finish(command())).toEqual(first);
@@ -113,6 +177,9 @@ describe('Durable game finalization', () => {
       finalizing: false,
     });
     expect(finished).not.toHaveBeenCalled();
+    await expect(createNext()).rejects.toThrow(
+      'Owner already has an active room',
+    );
     jest.setSystemTime(Date.now() + 10_000);
     const result = await service.finish(command());
     expect(result.report).toEqual(save.mock.calls[0][0]);
@@ -170,6 +237,9 @@ describe('Durable game finalization', () => {
     await expect(service.finish(command())).rejects.toMatchObject({
       code: 'REPORT_SAVE_FAILED',
     });
+    await expect(createNext()).rejects.toThrow(
+      'Owner already has an active room',
+    );
     save.mockImplementationOnce(() => Promise.resolve(stored!));
     expect((await service.finish(command())).report).toEqual(stored);
     expect(finished).toHaveBeenCalledTimes(1);
