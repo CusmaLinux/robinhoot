@@ -272,6 +272,7 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
+          CORS_ORIGIN: https://ui.example.test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: robinhoot_ci_test
@@ -291,7 +292,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name api --network host \
-            -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASSWORD -e DB_NAME -e JWT_SECRET \
+            -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASSWORD -e DB_NAME -e JWT_SECRET -e CORS_ORIGIN \
             robinhoot-ci
           ready() {
             for _ in $(seq 1 30); do
