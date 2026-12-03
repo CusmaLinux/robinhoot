@@ -215,12 +215,13 @@ describe('Lobby Socket.IO transport', () => {
         questions,
       })
       .expect(200);
+    const requestId = randomUUID();
     const created = await request(server)
       .post('/rooms')
       .auth(token, { type: 'bearer' })
-      .send({ quizId, requestId: randomUUID() })
+      .send({ quizId, requestId })
       .expect(201);
-    return { ...(created.body as typeof room), quizId };
+    return { ...(created.body as typeof room), quizId, requestId };
   }
   beforeEach(async () => {
     if (!process.env.DB_NAME?.endsWith('_test'))
@@ -360,6 +361,103 @@ describe('Lobby Socket.IO transport', () => {
     spy.mockRestore();
   });
 
+  it('creates the next game immediately while old results, retries and history survive until fixed expiry', async () => {
+    const old = room as typeof room & { quizId: string; requestId: string };
+    const { host, guest, admitted, command } = await finalReveal();
+    const finished = await ack<FinishedGame>(host, 'host.finish', command);
+    if (!finished.ok) throw new Error(finished.error.code);
+    const next = await createRoom(token);
+    const nextHost = await connect({ token });
+    expect(
+      await ack(nextHost, 'host.bind', { roomId: next.roomId }),
+    ).toMatchObject({ ok: true });
+    const newGuest = await connect();
+    admission(await join(newGuest, 'New guest', randomUUID(), next.pin));
+    const nextStateBefore = await ack(nextHost, 'state.sync', {
+      roomId: next.roomId,
+    });
+    const foreignEvents: unknown[] = [];
+    nextHost.on('lobby.roster', (state: unknown) => foreignEvents.push(state));
+    nextHost.on('game.finished', (state: unknown) => foreignEvents.push(state));
+    const oldCreation = await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: old.quizId, requestId: old.requestId })
+      .expect(201);
+    expect(oldCreation.body).toMatchObject({
+      roomId: old.roomId,
+      pin: old.pin,
+      phase: 'finished',
+    });
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: next.quizId, requestId: old.requestId })
+      .expect(409)
+      .expect(({ body }: { body: { code: string } }) =>
+        expect(body.code).toBe('CREATION_REQUEST_CONFLICT'),
+      );
+    expect(await ack(host, 'host.finish', command)).toEqual(finished);
+    await disconnectClient(host);
+    await disconnectClient(guest);
+    runtime.advance(599_999);
+    const returnedHost = await connect({ token });
+    expect(
+      await ack(returnedHost, 'host.bind', { roomId: old.roomId }),
+    ).toMatchObject({
+      ok: true,
+      data: { phase: 'finished', report: finished.data.report },
+    });
+    const returnedGuest = await connect();
+    expect(
+      await ack(returnedGuest, 'session.restore', {
+        roomId: old.roomId,
+        credential: admitted.credential,
+      }),
+    ).toMatchObject({
+      ok: true,
+      data: {
+        playerId: admitted.playerId,
+        state: { phase: 'finished', report: finished.data.report },
+      },
+    });
+    expect(
+      await ack(returnedGuest, 'state.sync', { roomId: old.roomId }),
+    ).toMatchObject({ ok: true, data: { report: finished.data.report } });
+    expect(await ack(nextHost, 'state.sync', { roomId: next.roomId })).toEqual(
+      nextStateBefore,
+    );
+    runtime.advance(1);
+    expect(
+      await ack(await connect(), 'session.restore', {
+        roomId: old.roomId,
+        credential: admitted.credential,
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'INVALID_CREDENTIAL' } });
+    expect(await ack(nextHost, 'state.sync', { roomId: next.roomId })).toEqual(
+      nextStateBefore,
+    );
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: next.quizId, requestId: randomUUID() })
+      .expect(409)
+      .expect(({ body }: { body: { code: string } }) =>
+        expect(body.code).toBe('OWNER_HAS_ACTIVE_ROOM'),
+      );
+    const history = await request(server)
+      .get('/reports')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(history.body).toEqual([finished.data.report]);
+    const report = await request(server)
+      .get(`/reports/${old.roomId}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(report.body).toEqual(finished.data.report);
+    expect(foreignEvents).toEqual([]);
+  });
+
   it('returns a retryable save error at reveal and completes after storage recovers', async () => {
     const { host, guest, command } = await finalReveal();
     const repository = app.get<ReportRepositoryPort>(REPORT_REPOSITORY_PORT);
@@ -372,6 +470,17 @@ describe('Lobby Socket.IO transport', () => {
       ok: false,
       error: { code: 'REPORT_SAVE_FAILED', retryable: true },
     });
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({
+        quizId: (room as typeof room & { quizId: string }).quizId,
+        requestId: randomUUID(),
+      })
+      .expect(409)
+      .expect(({ body }: { body: { code: string } }) =>
+        expect(body.code).toBe('OWNER_HAS_ACTIVE_ROOM'),
+      );
     expect(
       await ack(guest, 'state.sync', { roomId: room.roomId }),
     ).toMatchObject({
@@ -436,6 +545,17 @@ describe('Lobby Socket.IO transport', () => {
       ok: false,
       error: { code: 'REPORT_SAVE_FAILED', retryable: true },
     });
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({
+        quizId: (room as typeof room & { quizId: string }).quizId,
+        requestId: randomUUID(),
+      })
+      .expect(409)
+      .expect(({ body }: { body: { code: string } }) =>
+        expect(body.code).toBe('OWNER_HAS_ACTIVE_ROOM'),
+      );
     const row = await db
       .selectFrom('reports')
       .select('document')
@@ -469,6 +589,17 @@ describe('Lobby Socket.IO transport', () => {
     const first = ack<FinishedGame>(host, 'host.finish', command);
     await started;
     try {
+      await request(server)
+        .post('/rooms')
+        .auth(token, { type: 'bearer' })
+        .send({
+          quizId: (room as typeof room & { quizId: string }).quizId,
+          requestId: randomUUID(),
+        })
+        .expect(409)
+        .expect(({ body }: { body: { code: string } }) =>
+          expect(body.code).toBe('OWNER_HAS_ACTIVE_ROOM'),
+        );
       const second = ack<FinishedGame>(host, 'host.finish', {
         ...command,
         commandId: randomUUID(),
@@ -873,6 +1004,17 @@ describe('Lobby Socket.IO transport', () => {
       ok: false,
       error: { code: 'REPORT_SAVE_FAILED', retryable: true },
     });
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({
+        quizId: (room as typeof room & { quizId: string }).quizId,
+        requestId: randomUUID(),
+      })
+      .expect(409)
+      .expect(({ body }: { body: { code: string } }) =>
+        expect(body.code).toBe('OWNER_HAS_ACTIVE_ROOM'),
+      );
     const broadcast = new Promise<FinishedGame>((resolve) =>
       alice.once('game.finished', resolve),
     );

@@ -7,6 +7,7 @@ import { RandomGuestCredentialIssuer } from '../../infrastructure/adapters/out/r
 
 describe('Lobby lifecycle', () => {
   let rooms: InMemoryRoomStore;
+  let generatedPin: string;
   let room: Room;
   let lifecycle: LobbyLifecycleService;
   let callbacks: (() => void)[];
@@ -20,7 +21,8 @@ describe('Lobby lifecycle', () => {
     });
   beforeEach(async () => {
     jest.useFakeTimers();
-    rooms = new InMemoryRoomStore(() => '000001');
+    generatedPin = '000001';
+    rooms = new InMemoryRoomStore(() => generatedPin);
     room = await rooms.create(
       { ownerId: 'owner', quizId: 'quiz', requestId: 'create' },
       snapshot,
@@ -252,6 +254,64 @@ describe('Lobby lifecycle', () => {
     );
     callbacks.forEach((callback) => callback());
     expect(rooms.findById(replacement.roomId)).toEqual(replacement);
+  });
+
+  it('expires only the old room at ten minutes despite reads, host returns and stale callbacks', async () => {
+    const lobby = new LobbyService(
+      rooms,
+      new RandomGuestCredentialIssuer(),
+      lifecycle,
+    );
+    const guest = lobby.join({
+      pin: room.pin,
+      nickname: 'Alice',
+      requestId: 'join',
+      connectionId: 'guest',
+    });
+    lifecycle.bind(room.roomId, 'owner', 'host');
+    lifecycle.disconnect(room.roomId, 'host');
+    const stale = [...callbacks];
+    rooms.mutate(room.roomId, (current) => ({ ...current, phase: 'finished' }));
+    lifecycle.completeFinalization(room.roomId);
+    generatedPin = '000002';
+    const next = await rooms.create(
+      { ownerId: 'owner', quizId: 'quiz', requestId: 'next' },
+      snapshot,
+    );
+    lifecycle.track(next);
+    lifecycle.bind(next.roomId, 'owner', 'new-host');
+    jest.advanceTimersByTime(599_999);
+    lifecycle.assertOpen(room.roomId);
+    lifecycle.bind(room.roomId, 'owner', 'returned');
+    lobby.restore({
+      roomId: room.roomId,
+      credential: guest.credential,
+      connectionId: 'restored',
+    });
+    lifecycle.disconnect(room.roomId, 'returned');
+    stale.forEach((callback) => callback());
+    expect(rooms.findById(room.roomId)?.phase).toBe('finished');
+    jest.advanceTimersByTime(1);
+    callbacks.forEach((callback) => callback());
+    expect(rooms.findById(room.roomId)).toBeNull();
+    expect(rooms.findByPin(room.pin)).toBeNull();
+    expect(() =>
+      lobby.restore({
+        roomId: room.roomId,
+        credential: guest.credential,
+        connectionId: 'late',
+      }),
+    ).toThrow();
+    expect(rooms.findById(next.roomId)).toEqual(next);
+    expect(rooms.findByPin(next.pin)).toEqual(next);
+    lifecycle.assertHost(next.roomId, 'owner', 'new-host');
+    await expect(
+      rooms.create(
+        { ownerId: 'owner', quizId: 'quiz', requestId: 'third' },
+        snapshot,
+      ),
+    ).rejects.toThrow('Owner already has an active room');
+    expect(events.closed).not.toHaveBeenCalled();
   });
 
   it('enforces finished retention on reads even when its cleanup callback is delayed', () => {

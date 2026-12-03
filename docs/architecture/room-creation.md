@@ -31,7 +31,14 @@ The singleton memory adapter owns room/owner/PIN indexes and per-owner pending
 creation promises. Its `create` operation accepts a lazy snapshot loader so the
 adapter can reserve an owner across asynchronous I/O, replay a successful
 receipt without I/O, and release reservations in a `finally` block after failure.
-It stores one receipt on the room, so retries do not grow a receipt collection.
+Active owner reservations are separate from retained creation receipts indexed
+by owner/requestId to room identity. The transition to finished releases only
+that room's active reservation, after the existing durable save confirmation.
+Retained receipt lookup precedes the active-owner guard, so old retries recover
+the old room even after a new game starts. Room removal clears its receipt and
+empty receipt maps. Owner index mutation/removal requires matching room identity;
+old reconnects and expiry cannot claim or delete a newer reservation. PINs remain
+reserved throughout each retained room's lifetime.
 `findById` and `findByPin` are internal ports, with no public HTTP read endpoint.
 Returned internal aggregates and nested snapshots are frozen and copied at the
 storage boundary. Only an explicit metadata projection crosses HTTP.

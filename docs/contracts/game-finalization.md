@@ -42,6 +42,15 @@ their current room session. Answers, next/start, and cancellation are rejected
 after completion. A finished session retains the final question's reveal fields
 and the guest's own accepted answer and cumulative score.
 
+Confirmed completion immediately frees the owner's active room reservation.
+The owner can create another room using a fresh requestId and fresh host socket;
+see [the next-game handoff](room-creation.md#start-another-game-after-completion).
+The finished room keeps its PIN, credentials and results for exactly ten minutes
+from successful finalization, without extension on reads, reconnects or finish
+retries. Cleanup affects that room alone. The durable report stays available
+through owned history independently; restart may truncate live access.
+Pending, failed or unconfirmed saves do not free active capacity.
+
 Retrying an acknowledged finish returns the stored report without a second
 write or event. At finished, a new finish command also returns that report;
 its revision does not create a new transition. The original finish command ID
