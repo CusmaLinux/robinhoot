@@ -223,3 +223,17 @@ expiry timer; host absence/cancellation remain active. See the [current live
 question state and sequence](live-question.md) and [wire contract](../contracts/live-question.md).
 New admission is limited to the lobby; existing room credentials remain valid
 through the no-answer round.
+
+## Separate-origin transport boundary (#63)
+
+Before Socket.IO creates a live session, Engine.IO `allowRequest` applies the
+same exact origin list as HTTP CORS. It covers initial polling and direct
+WebSocket handshakes; CORS headers alone cover browser polling response access.
+Missing Origin is permitted under the maintainer-approved native-client policy.
+No Origin result supplies an owner/player identity. After admission, the existing
+JWT guard, owner binding, room credential and current-connection checks still
+control every operation. The gateway retains its 8192-byte transport limit.
+Configuration stays at the transport/composition boundary; domain objects,
+application ports and Symbol DI bindings do not change. See the
+[origin contract](../contracts/separate-ui-origins.md) for configuration,
+transport errors and deployment evidence limits.

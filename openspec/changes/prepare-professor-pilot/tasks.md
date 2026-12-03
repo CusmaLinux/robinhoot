@@ -11,7 +11,7 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 ## 2. External UI contract and failure behavior
 
-- [ ] 2.1 Document HTTP/OpenAPI and live-event interaction examples for the separate UI; verify authentication, error codes, phases, option labels, revisions, timing units, and submission acknowledgements match API tests.
+- [x] 2.1 Document HTTP/OpenAPI and live-event interaction examples for the separate UI; verify authentication, error codes, phases, option labels, revisions, timing units, and submission acknowledgements match API tests.
 - [ ] 2.2 Test configured/disallowed UI origins using REST preflight and Socket.IO connection requests with explicit Origin headers; verify configured-origin integration and rejected disallowed live handshakes, including the documented policy for clients without Origin.
 - [ ] 2.3 Test restart/expiry restoration, synchronization, answers, and PIN reuse; implement any missing SESSION_UNAVAILABLE responses and verify no stale mutation or cross-room restoration while owners can retrieve saved data.
 - [ ] 2.4 Rehearse client disconnection, host reauthentication, late answers, and storage failure against staging; verify explicit API acknowledgements/errors and record failure/recovery evidence.
@@ -32,3 +32,14 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 - Reconcile the next change against the resulting main specs before applying it.
 
 - Link related UI issues in the separate repository once their real URLs are known; screen implementation, browser accessibility, and joint professor rehearsal are external product follow-up.
+
+
+## Issue #63 local preparation (2026-12-02)
+
+Task 2.1 has local contract/test evidence in
+[the origin handoff](../../../docs/contracts/separate-ui-origins.md) and
+[verification record](../../../docs/deployment/evidence/api-63/README.md).
+Task 2.2 remains pending for its deployed acceptance gate: local configured,
+disallowed, null, absent-Origin, polling, direct WebSocket and polling-upgrade
+checks pass, but the public deployment still fails the expected origin policy.
+No #62, #64–66 or predecessor-archival task is completed by this work.

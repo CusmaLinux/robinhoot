@@ -2,7 +2,11 @@ import { LOBBY_RUNTIME_PORT } from '../../src/room/application/ports/out/lobby-r
 import type { LobbyRuntimePort } from '../../src/room/application/ports/out/lobby-runtime.port';
 import { QUESTION_RUNTIME_PORT } from '../../src/room/application/ports/out/question-runtime.port';
 import type { QuestionRuntimePort } from '../../src/room/application/ports/out/question-runtime.port';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  INestApplication,
+  ValidationPipe,
+  type NestApplicationOptions,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Kysely, PostgresDialect } from 'kysely';
 import { AppModule } from '../../src/app.module';
@@ -15,6 +19,7 @@ export async function createTestApp(
     validation?: boolean;
     lobbyRuntime?: LobbyRuntimePort;
     questionRuntime?: QuestionRuntimePort;
+    cors?: NestApplicationOptions['cors'];
   } = {},
 ): Promise<{
   app: INestApplication;
@@ -47,7 +52,7 @@ export async function createTestApp(
       .useValue(options.questionRuntime);
   const moduleFixture: TestingModule = await builder.compile();
 
-  const app = moduleFixture.createNestApplication();
+  const app = moduleFixture.createNestApplication({ cors: options.cors });
   if (options.validation) {
     app.useGlobalPipes(
       new ValidationPipe({

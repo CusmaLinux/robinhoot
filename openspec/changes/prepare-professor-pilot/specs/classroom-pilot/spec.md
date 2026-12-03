@@ -32,6 +32,16 @@ The API SHALL document REST authentication, inputs, outputs, field errors, and s
 - **WHEN** it requests cross-origin API access or establishes a live connection
 - **THEN** the API does not grant cross-origin response access and rejects the live connection
 
+#### Scenario: API client without Origin
+- **GIVEN** an API client supplies no Origin header
+- **WHEN** it requests HTTP or establishes a live connection
+- **THEN** transport admission is allowed while account and room-session authorization remain mandatory for their respective operations
+
+#### Scenario: Production origin configuration
+- **GIVEN** production startup has missing or malformed CORS_ORIGIN configuration
+- **WHEN** the API initializes its HTTP and live transports
+- **THEN** startup fails without reflecting invalid configuration contents or falling back to development origins
+
 ### Requirement: Session unavailable responses
 When a live room is absent after restart or expiry, the API SHALL reject restoration, synchronization, and new answers for that room with an explicit SESSION_UNAVAILABLE error. It SHALL NOT bind an old room credential to a different room that reuses its PIN. Saved quizzes and successfully stored reports SHALL remain accessible to their owners.
 

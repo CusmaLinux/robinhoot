@@ -1,4 +1,5 @@
 import { FINISH_GAME_PORT } from '../../../application/ports/in/finish-game.use-case';
+import { liveOriginOptions } from '../../../../cors.config';
 import type { FinishGamePort } from '../../../application/ports/in/finish-game.use-case';
 import { LIVE_QUESTION_PORT } from '../../../application/ports/in/live-question.use-case';
 import type { LiveQuestionPort } from '../../../application/ports/in/live-question.use-case';
@@ -48,7 +49,7 @@ type LobbySocket = Omit<Socket, 'data'> & { data: { user: ValidatedToken } };
 
 @UseFilters(LobbyWsExceptionFilter)
 @UseGuards(JwtAuthGuard)
-@WebSocketGateway({ maxHttpBufferSize: 8192 })
+@WebSocketGateway({ maxHttpBufferSize: 8192, ...liveOriginOptions() })
 export class LobbyGateway {
   @WebSocketServer() private server: Server;
   private readonly rooms = new WeakMap<

@@ -4,6 +4,8 @@ This repository implements the API. The existing UI is maintained separately; se
 
 ## Implemented behavior
 
+- [Separate UI origins](contracts/separate-ui-origins.md): HTTP CORS, polling/WebSocket admission, authorization and the pending deployed verification gate.
+
 - [Release deployment](deployment.md): portable API image, Render/Neon setup,
   release-triggered GitHub Actions, secret placement and recovery limitations.
 

@@ -48,3 +48,31 @@ rehearsal remain pending; do not mark tasks 1.1–1.4 complete from this code al
 ## UI/Product Follow-up
 
 Coordinate the full product rehearsal using the separate UI deployment and actual classroom devices/network. API completion alone does not establish accessible screens or unaided professor use.
+
+## Issue #63 preparation — 2026-12-02
+
+The maintainer authorized local preparation of #63 before the remaining #62
+acceptance work. This does not waive the deployment/predecessor review gates or
+complete tasks 1.1–1.4. The predecessor's ten implementation tasks are checked,
+but the combined media/True-False change is still active, not archived; no
+archival or main-spec acceptance is claimed here.
+
+API target: `https://robinhootatsha256.onrender.com`; accepted production UI
+origin: exactly `https://robinhoot-ui.pages.dev` (no trailing slash). Configure
+`CORS_ORIGIN` on the API; never add preview wildcards, `null` or development
+origins to that production value. Missing production configuration must fail
+startup rather than fall back to development origins. Validate exact HTTP(S)
+origin entries and reject malformed configuration without echoing its contents.
+
+The maintainer explicitly approved clients without Origin on 2026-12-02.
+They retain all normal account/session authorization. HTTP CORS controls browser
+response access; Socket.IO additionally rejects disallowed polling and direct
+WebSocket handshakes with Engine.IO `allowRequest`. Origin is forgeable by native
+clients and never establishes room ownership. Keep the existing 8192-byte limit.
+No payload, endpoint, domain rule, port or DI binding changes are needed.
+
+Preserve existing Helmet policy; broader CSP review remains #28. Production
+Swagger stays disabled. Do not deploy, restart shared services or change provider
+settings as part of local preparation. Deployment and a dedicated-environment
+HTTP/login/room/live rehearsal remain required for #63 closure. A rollback
+requires its own approved release and can interrupt in-memory rooms.
