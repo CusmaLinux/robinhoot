@@ -227,3 +227,12 @@ the disposable `robinhoot_cd_test` on loopback port 55462. Fallow's audit passes
 with no introduced findings; inherited advisory findings remain. No live Render
 service, Neon credentials, hosted rollout or backup/restore rehearsal was used
 for this evidence.
+
+## Separate UI origin verification
+
+See [API #63 transport policy and deployment gate](contracts/separate-ui-origins.md).
+Production startup now requires an explicit valid `CORS_ORIGIN`. For the accepted
+UI use exactly `https://robinhoot-ui.pages.dev`; set it before an approved release.
+Clients without Origin retain normal authorization. Both HTTP CORS and live
+handshake admission must be verified after release; local success is not deployed
+evidence. Read-only probe: `node scripts/verify-ui-origin.mjs /tmp/api63-after.json`.

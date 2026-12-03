@@ -23,6 +23,7 @@
     "db:migrate": "tsx src/database/migrator.ts",
     "db:migrate:down": "tsx src/database/migrator-down.ts",
     "db:mutation:make": "tsx src/database/make-migration.ts",
+    "verify:ui-origin": "node scripts/verify-ui-origin.mjs",
     "test:deployment": "node --test scripts/deploy/*.test.mjs"
   },
   "dependencies": {

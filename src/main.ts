@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { trustProxyHops } from './runtime.config';
+import { corsOptions } from './cors.config';
 
 async function bootstrap() {
   const jwtSecret = process.env.JWT_SECRET;
@@ -41,13 +42,7 @@ async function bootstrap() {
   app.use(json({ limit: '1mb' }));
   app.use(helmet());
 
-  const corsOrigin = process.env.CORS_ORIGIN;
-  app.enableCors({
-    origin: corsOrigin
-      ? corsOrigin.split(',').map((o) => o.trim())
-      : ['http://localhost:3000', 'http://localhost:5173'],
-    credentials: true,
-  });
+  app.enableCors(corsOptions());
 
   app.useGlobalPipes(
     new ValidationPipe({

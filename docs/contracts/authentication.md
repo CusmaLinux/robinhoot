@@ -70,4 +70,4 @@ Admin satisfies user requirements, and a handler requiring several roles require
 
 The UI repository owns login screens, credential storage, login-on-expiry interaction, field-error presentation, and routing. This API contract makes no client framework or storage decision. Reuse these existing operations; new MVP features must document their own owned-resource checks and HTTP/Socket.IO payloads.
 
-Configure actual frontend origins for deployment. CORS access does not replace bearer authentication. The existing HTTP guard is not a WebSocket identity solution; live host/player authorization is future MVP work.
+Configure actual frontend origins for deployment. CORS access does not replace bearer authentication. Live host/player authorization is documented in [lobby admission](lobby-admission.md). See [separate-origin integration](separate-ui-origins.md) for the shared HTTP/Socket.IO origin policy; origin admission never replaces authorization.

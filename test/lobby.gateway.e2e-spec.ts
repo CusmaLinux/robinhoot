@@ -14,7 +14,8 @@ import { Kysely } from 'kysely';
 import { Server } from 'http';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
-import { io, Socket } from 'socket.io-client';
+import { Socket } from 'socket.io-client';
+import { connectSocket } from './helpers/socket-client';
 import type { Database } from '../src/database/database.types';
 import type { LobbyState } from '../src/room/domain/lobby';
 import type { Admission } from '../src/room/application/ports/in/lobby.use-case';
@@ -76,18 +77,7 @@ describe('Lobby Socket.IO transport', () => {
   let room: { roomId: string; pin: string };
   const clients: Socket[] = [];
   async function connect(auth = {}): Promise<Socket> {
-    const client = io(url, {
-      transports: ['websocket'],
-      forceNew: true,
-      reconnection: false,
-      auth,
-    });
-    clients.push(client);
-    await new Promise<void>((resolve, reject) => {
-      client.once('connect', resolve);
-      client.once('connect_error', reject);
-    });
-    return client;
+    return connectSocket(url, clients, { transports: ['websocket'], auth });
   }
   async function connectHost() {
     const host = await connect({ token });

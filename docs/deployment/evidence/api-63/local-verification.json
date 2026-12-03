@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-03T04:01:30.793864+00:00",
+  "dateInAmericaBogota": "2026-12-02",
+  "baseRevision": "6c73782ef6bb08ca93f469c6452e9d0226cdc643",
+  "branch": "codex/api-63-origin-integration",
+  "sourceSha256": {
+    "src/main.ts": "e72f31a96f055d58abf06a99ebd657c5d4849041e733eab743f1bc13ea955c42",
+    "src/cors.config.ts": "455ad063e241386fe4025b09f875eff16512b75494b98b6895091f97bcf73afb",
+    "src/room/infrastructure/adapters/in/lobby.gateway.ts": "2efe211cd302863de9c7b5aa98264ef5615089dda7ec21a6a3c26598b9f8c18f",
+    "src/origin-config.spec.ts": "6923f4fbf33b3a543ba301692b6e9dbca7bc2a1ab54e317224726b6621fa31e9",
+    "src/origin-admission.spec.ts": "bd51679bc061db6a9899b2882dbee15acdb03f519169908c6474c85add7bef65",
+    "test/origin-integration.e2e-spec.ts": "72ab6a51e936a83c26b81b84325ee4bd0826352f5a46b98cc8d0129cc1f81c53",
+    "scripts/verify-ui-origin.mjs": "29aa88a401193ef97d941961e4af321e764cf4989ef54525098616ec6788568e"
+  },
+  "preexistingSnapshotSha256": {
+    "head.txt": "157425fb3fc579f0eeac32409c1f57ac5b108debc63dbb0df52489921ac7b9d8",
+    "status.txt": "31bdc50d014e70e87acdca9291e469057e5e2350c2e423721a42d52d385a3df4",
+    "cors.config.spec.ts": "b988798f1cecf8ce129c9c3c79830cbf22b27742836809375ebaca50edaaf14d",
+    "cors.config.ts": "98bda8b09c5efa74ffb5c6baed2091f3e7ae4b55a2940aeecf58aec3075b1fbc",
+    "tracked.patch": "4fa2ffced8a1eb25e25858ce1f3505b2fda6ff782d98d1dd871afed7681f99c8"
+  },
+  "verification": {
+    "unitPassed": 250,
+    "integrationPassed": 181,
+    "e2ePassed": 152,
+    "postRefactorFocusedPassed": 17,
+    "dedicatedDatabase": "robinhoot_api63_test",
+    "build": "passed",
+    "testTypes": "passed",
+    "changedTypeScriptLint": "passed without warnings",
+    "formatting": "passed",
+    "openSpecStrict": "passed",
+    "fallowIntroducedFindings": 0
+  },
+  "deployedPolicyVerified": false,
+  "browserVerified": false,
+  "releaseOrProviderChanges": false
+}

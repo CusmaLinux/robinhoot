@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-12-03T03:56:34.604Z",
+  "apiOrigin": "https://robinhootatsha256.onrender.com",
+  "uiOrigin": "https://robinhoot-ui.pages.dev",
+  "scope": "Node HTTP requests with explicit Origin and raw HTTPS upgrades; not browser or authenticated Socket.IO evidence",
+  "readiness": {
+    "status": 200,
+    "cacheControl": "no-store",
+    "revision": "6c73782ef6bb08ca93f469c6452e9d0226cdc643"
+  },
+  "origins": [
+    {
+      "origin": "https://robinhoot-ui.pages.dev",
+      "http": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "preflight": {
+        "status": 204,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "polling": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": null
+      },
+      "websocketStatus": 101
+    },
+    {
+      "origin": "https://example.invalid",
+      "http": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "preflight": {
+        "status": 204,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "polling": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": null
+      },
+      "websocketStatus": 101
+    },
+    {
+      "origin": "(absent)",
+      "http": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "preflight": {
+        "status": 204,
+        "allowOrigin": null,
+        "allowCredentials": "true"
+      },
+      "polling": {
+        "status": 200,
+        "allowOrigin": null,
+        "allowCredentials": null
+      },
+      "websocketStatus": 101
+    }
+  ],
+  "transportPolicyPass": false
+}
