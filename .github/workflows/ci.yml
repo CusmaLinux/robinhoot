@@ -196,6 +196,8 @@ jobs:
         run: pnpm run build
       - name: Verify live-state loss and durable history across restart
         run: pnpm run test:session-restart
+      - name: Rehearse mixed classroom with client restoration
+        run: PILOT_EVIDENCE_OUTPUT=/tmp/pilot-local.json pnpm run test:pilot
       - name: Rehearse one and three local thirty-player classrooms
         run: pnpm run verify:classroom:local /tmp/classroom-local.json
       - name: Preserve classroom measurements
@@ -203,7 +205,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: classroom-local
-          path: /tmp/classroom-local.json
+          path: |
+            /tmp/classroom-local.json
+            /tmp/pilot-local.json
           if-no-files-found: ignore
       - name: Run e2e suite
         run: pnpm exec jest --config ./test/jest-e2e.json --ci --runInBand --detectOpenHandles

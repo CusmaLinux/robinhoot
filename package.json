@@ -32,7 +32,8 @@
     "test:session-restart": "node --test scripts/session-restart.test.mjs",
     "verify:classroom:local": "node scripts/classroom-local.mjs",
     "test:classroom": "node --test scripts/classroom-workload.test.mjs",
-    "verify:classroom:render": "node scripts/classroom-render.mjs"
+    "verify:classroom:render": "node scripts/classroom-render.mjs",
+    "test:pilot": "node --test scripts/pilot-rehearsal.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.27",

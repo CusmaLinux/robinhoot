@@ -4,7 +4,9 @@ This repository implements the API. The existing UI is maintained separately; se
 
 ## Implemented behavior
 
-- [Separate UI origins](contracts/separate-ui-origins.md): HTTP CORS, polling/WebSocket admission, authorization and the pending deployed verification gate.
+- [Pilot operator/UI handoff](contracts/pilot-handoff.md): tested payload sequence, credentials, restoration, images, rankings, limits and retention; [API acceptance evidence](deployment/evidence/api-66/README.md) distinguishes local verification, deployed measurements and external product work.
+
+- [Separate UI origins](contracts/separate-ui-origins.md): HTTP CORS, polling/WebSocket admission, authorization and scoped deployed verification.
 
 - [Release deployment](deployment.md): portable API image, Render/Neon setup,
   release-triggered GitHub Actions, secret placement and recovery limitations.

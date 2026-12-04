@@ -205,6 +205,7 @@ export async function classroomScenario(roomCount, api, results, options = {}) {
           socket,
           nickname,
           playerId: joined.playerId,
+          credential: joined.credential,
           answers: [],
         };
       }),
@@ -338,12 +339,61 @@ export async function classroomScenario(roomCount, api, results, options = {}) {
       }),
     );
   }
+  async function restoreClients(ctx) {
+    const player = ctx.players[0];
+    const before = await sync(ctx, player.socket);
+    player.socket.disconnect();
+    // Observe the server-side disconnect rather than relying on a sleep.
+    let offline = false;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const state = await sync(ctx);
+      offline = state.roster.some(
+        (p) => p.playerId === player.playerId && !p.connected,
+      );
+      if (offline) break;
+      await delay(20);
+    }
+    assert.equal(offline, true);
+    ctx.host.disconnect();
+    player.socket = await connect(ctx);
+    const restored = await ack(player.socket, 'session.restore', {
+      roomId: ctx.room.roomId,
+      credential: player.credential,
+    });
+    assert.equal(restored.playerId, player.playerId);
+    assert.equal(restored.state.roster.length, 30);
+    assert.equal(
+      restored.state.roster.find((p) => p.playerId === player.playerId)
+        .nickname,
+      player.nickname,
+    );
+    assert.equal(restored.state.phase, 'question_reveal');
+    assert.equal(restored.state.deadline, before.deadline);
+    assert.equal(restored.state.score, 1000);
+    assert.ok(restored.state.revision > before.revision);
+    assert.deepEqual(restored.state.acceptedAnswer, player.answers[0].receipt);
+    assert.deepEqual(
+      await ack(player.socket, 'answer.submit', player.answers[0].answer),
+      player.answers[0].receipt,
+    );
+    ctx.host = await connect(ctx, ctx.token);
+    const host = await ack(ctx.host, 'host.bind', { roomId: ctx.room.roomId });
+    assert.equal(host.phase, 'question_reveal');
+    assert.equal(host.deadline, before.deadline);
+    assert.equal(host.revision, restored.state.revision);
+    assert.equal(host.acceptedAnswer, undefined);
+  }
   try {
     before = await api.resources();
     for (let r = 0; r < roomCount; r++) await prepareRoom(r);
     const peakConnectedSockets = sockets.filter((s) => s.connected).length;
     assert.equal(peakConnectedSockets, roomCount * 31);
     await playRound(0);
+    let restoration;
+    if (options.restoreClients) {
+      await Promise.all(contexts.map(restoreClients));
+      restoration = { restoredGuests: roomCount, restoredHosts: roomCount };
+    }
     await playRound(1);
     await Promise.all(
       contexts.map(async (ctx) => {
@@ -413,6 +463,7 @@ export async function classroomScenario(roomCount, api, results, options = {}) {
       elapsedMs: performance.now() - started,
       outcome: 'pass',
       reports: roomCount,
+      ...restoration,
       latency,
       provisionalTargetMet: Object.values(latency).every(
         (group) => group.p95Ms <= 500,

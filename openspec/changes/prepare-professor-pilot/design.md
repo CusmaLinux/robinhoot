@@ -187,3 +187,23 @@ reused, no records deleted and no deployment, fault injection, SQL access or
 provider configuration performed. Tasks 3.3–3.4 / #66 and full pilot archival
 remain separate. Earlier pending-authorization notes above are historical and
 are superseded only for this completed bounded run.
+
+## Final API handoff — issue #66 (2026-12-04)
+
+The [consolidated contract/operator entry point](../../../docs/contracts/pilot-handoff.md)
+and [release evidence matrix](../../../docs/deployment/evidence/api-66/README.md)
+complete tasks 3.3–3.4 with an actual local host/thirty-guest mixed game including
+guest and host disconnect/restoration after reveal, identical receipt replay,
+unchanged deadline and exact owned SQL final report. Existing contracts and
+main predecessor specs were re-read; no endpoint, domain behavior, port, binding
+or schema changes are introduced. CI runs this rehearsal on its dedicated DB.
+
+The evidence matrix preserves separate local restart/save-failure checks, Neon
+non-production backup/restore, and the one previously authorized Render workload
+at v0.1.2. It does not claim the current main/#64 behavior deployed. One classroom
+of thirty remains the supported measured envelope. Supplemental provider samples
+and missing Render CPU/RAM usage retain #65's accepted limits. Detailed telemetry,
+cleanup procedure and backup-copy retention remain explicit operational follow-up.
+UI/device/accessibility and unaided professor rehearsal remain external product
+work. Full pilot archival/main-spec sync requires its final acceptance review;
+it is not performed by this handoff. Earlier checkpoint notes are historical.

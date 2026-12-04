@@ -1,0 +1,120 @@
+{
+  "startedAt": "2026-12-04T21:44:43.112Z",
+  "baseCommit": "c90a08bbbea403ede27b34e9f46f92d2ffa2dedc",
+  "scope": "compiled loopback API; dedicated PostgreSQL; no shared service",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 55465,
+    "name": "robinhoot_origin_test"
+  },
+  "fingerprintsSha256": {
+    "scripts/pilot-rehearsal.test.mjs": "101944609ec155f5e333f96b2dfe0939b0f6e0305ff9b4b60c447fe8322b809e",
+    "scripts/classroom-scenario.mjs": "fdfc05d4586a06ab3e7f3682b5c3f2743b679e4e9cffa33f71eb9bae992cde1f",
+    "scripts/classroom-workload.mjs": "effe1d6ff1bebb09fa917270e1991aae47b970d7d1021e145e139f7d732a9fd8",
+    "scripts/recovery/api.mjs": "413899e1236a2df5a6ce27b8f7fe7fd01e01fbb1eff225747e4b160669c9c6e5",
+    "scripts/recovery/api-process.mjs": "b7cc8536a0008db6f8cc0c99691bd06ddcbf49f3923c2e341d9e3ec1af1782be"
+  },
+  "scenarios": [
+    {
+      "roomCount": 1,
+      "playersPerRoom": 30,
+      "peakConnectedSockets": 31,
+      "admissionWaitMs": 0,
+      "elapsedMs": 20864.336907,
+      "outcome": "pass",
+      "reports": 1,
+      "restoredGuests": 1,
+      "restoredHosts": 1,
+      "latency": {
+        "host.bind": {
+          "count": 2,
+          "p95Ms": 3.7604099999998652,
+          "maxMs": 3.7604099999998652,
+          "outcomes": {
+            "accepted": 2
+          }
+        },
+        "lobby.join": {
+          "count": 30,
+          "p95Ms": 20.475977000000057,
+          "maxMs": 20.64584600000012,
+          "outcomes": {
+            "accepted": 30
+          }
+        },
+        "state.sync": {
+          "count": 294,
+          "p95Ms": 13.156180000001768,
+          "maxMs": 23.654899999997724,
+          "outcomes": {
+            "accepted": 294
+          }
+        },
+        "host.start": {
+          "count": 1,
+          "p95Ms": 2.7098379999999906,
+          "maxMs": 2.7098379999999906,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "answer.submit": {
+          "count": 106,
+          "p95Ms": 6.773358000000371,
+          "maxMs": 9.700651999999536,
+          "outcomes": {
+            "accepted": 103,
+            "ALREADY_ANSWERED": 2,
+            "LATE_ANSWER": 1
+          }
+        },
+        "session.restore": {
+          "count": 1,
+          "p95Ms": 2.337273000001005,
+          "maxMs": 2.337273000001005,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "host.next": {
+          "count": 1,
+          "p95Ms": 2.5153319999990345,
+          "maxMs": 2.5153319999990345,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "host.finish": {
+          "count": 2,
+          "p95Ms": 24.698750999999902,
+          "maxMs": 24.698750999999902,
+          "outcomes": {
+            "accepted": 2
+          }
+        }
+      },
+      "provisionalTargetMet": true,
+      "resources": {
+        "backendMeasured": true,
+        "apiCpuMs": 1163.374,
+        "apiPeakRssKiB": 153160,
+        "clientCpuMs": 442.213,
+        "clientPeakRssKiB": 109984,
+        "method": "Node resourceUsage: kernel lifetime high-water RSS includes startup; CPU from readiness through final verification; client shares host; excludes PostgreSQL"
+      },
+      "observedBroadcasts": 710,
+      "checks": [
+        "30-player rosters",
+        "mixed 10-second questions",
+        "30 concurrent first-round submissions/room; 20 second-round submissions",
+        "exact 2000/1000/0 totals and ranks 1/11/21",
+        "private receipts and accepted retries",
+        "ALREADY_ANSWERED and LATE_ANSWER",
+        "all observed broadcasts room-local",
+        "owned exact SQL reports and history"
+      ]
+    }
+  ],
+  "outcome": "pass",
+  "finishedAt": "2026-12-04T21:45:04.462Z"
+}
