@@ -9,7 +9,61 @@
     "transport": "direct WSS, exact production UI Origin",
     "apiInstances": "one Render Free instance (maintainer confirmed)",
     "database": "Neon, accessed only through API",
-    "backendResources": "Not observable through public API; no provider credentials used"
+    "backendResources": "Not observable through public API; no provider credentials used",
+    "maintainerReportedConfiguration": {
+      "source": "Maintainer supplied these specifications and usage snapshots in this chat after the workload; not independently inspected in provider accounts",
+      "reportedDate": "2026-12-04",
+      "consumptionDuringWorkloadMeasured": false,
+      "render": {
+        "plan": "Free",
+        "monthlyPriceUsd": 0,
+        "cpuCores": 0.1,
+        "memory": {
+          "value": 512,
+          "unit": "MB as reported"
+        },
+        "limitations": [
+          "idle spin-down",
+          "no SSH",
+          "no scaling",
+          "no one-off jobs",
+          "no persistent disks"
+        ],
+        "laterDashboardObservation": {
+          "cpuLimitCores": 0.15,
+          "memoryLimitMb": 512,
+          "source": "Third screenshot batch, image 5",
+          "note": "Differs from earlier reported 0.1 CPU; not a measurement of consumption or proof of historical run allocation"
+        }
+      },
+      "neon": {
+        "computeRangeCu": {
+          "min": 0.25,
+          "max": 2
+        },
+        "cuDefinition": "1 CU = 1 vCPU and 4 GB RAM",
+        "configuredComputeRange": {
+          "minVcpu": 0.25,
+          "maxVcpu": 2,
+          "minRamGb": 1,
+          "maxRamGb": 8
+        },
+        "idleScaleToZeroAfterMinutes": 5,
+        "reportedQuotas": {
+          "postgresStorageGbPerProject": 1,
+          "postgresStorageGbAccountTotal": 20,
+          "instantRestoreHours": 6,
+          "instantRestoreChangeLimitGb": 1,
+          "objectStorageGbPerProject": 5
+        },
+        "reportedUsageSnapshot": {
+          "postgresStorage": "32.01 MB",
+          "instantRestoreChanges": "746.5 kB",
+          "objectStorage": "0 kB",
+          "note": "Reported after the run; not a synchronized before/after workload measurement"
+        }
+      }
+    }
   },
   "provisionalP95TargetMs": 500,
   "scenarios": [
@@ -241,7 +295,8 @@
     "provisionalThreeRooms": "functional and isolation checks pass; join p95 504.74 ms exceeds provisional 500 ms target; not a promised capacity envelope",
     "backendResourceMetrics": "not observed; no Render or Neon provider credentials used",
     "browserOrSoakCertification": false,
-    "repeatRemoteRun": false
+    "repeatRemoteRun": false,
+    "resourceContextAcceptedByMaintainer": "Maintainer considers reported configuration plus existing bounded workload evidence sufficient for now; no additional workload or instrumentation requested."
   },
   "verification": {
     "localSharedCore": "one and three rooms pass",
@@ -276,5 +331,12 @@
       },
       "note": "Two advisory complexity findings in shared workload functions; no error findings or suppressions"
     }
+  },
+  "providerScreenshotEvidence": {
+    "record": "provider-observations-2026-12-04.json",
+    "source": "Three screenshot batches supplied by maintainer after the run",
+    "scope": "Render hourly network traffic and blank resource charts with displayed limits; Neon sampled numeric CPU/RAM/allocation and activity graphs",
+    "exactWorkloadBackendCpuOrRamMeasured": false,
+    "renderCollectionClosedByMaintainer": true
   }
 }

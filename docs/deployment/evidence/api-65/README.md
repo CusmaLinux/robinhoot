@@ -229,6 +229,117 @@ isolated local API before this one hosted execution. The older local JSON hashes
 identify the pre-extraction runner; the hosted JSON hashes identify the exact
 shared runner executed remotely.
 
+### Provider configuration supplied by the maintainer
+
+After the run, on 2026-12-04, the maintainer supplied the following service
+specifications and accepted them alongside the workload evidence as sufficient
+for this stage. These are **reported configuration/quotas**, not CPU or memory
+consumption measured during the test. Provider accounts were not independently
+inspected, and reported usage snapshots were not synchronized with the workload.
+
+| Service                 | Reported configuration                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Render API              | Free, USD 0/month; 0.1 CPU (10% of one core), 512 MB RAM; one instance                                                              |
+| Render limitations      | Idle spin-down; no SSH, scaling, one-off jobs or persistent disks                                                                   |
+| Neon compute            | Autoscaling range 0.25–2 CU; reported definition 1 CU = 1 vCPU + 4 GB RAM, corresponding to 0.25–2 vCPU and 1–8 GB RAM while active |
+| Neon idle behavior      | Reported scale to zero after five minutes without queries                                                                           |
+| Neon PostgreSQL storage | Reported 1 GB/project and 20 GB/account total; usage snapshot 32.01 MB                                                              |
+| Neon Instant Restore    | Reported six-hour history, capped at 1 GB of changes; usage snapshot 746.5 kB                                                       |
+| Neon Object Storage     | Reported 5 GB/project; usage snapshot 0 kB                                                                                          |
+
+Quota and storage figures describe the maintainer's reported account context,
+not independently verified universal plan entitlements or a measurement of data
+written by these four games. The autoscaling range does not identify which CU
+size was actually allocated or consumed during the test. Object storage was not
+exercised by the workload; question images are references and are not fetched.
+Cold-start time after idle spin-down/scale-to-zero was not measured. The bounded
+thirty-player result remains unchanged; configured resources do not establish
+remaining CPU/RAM headroom or explain the three-room admission percentile.
+
+### Dashboard screenshots supplied after the run
+
+The maintainer supplied three batches of screenshots. Their transcribed readings,
+attachment hashes and limitations are in
+[provider observations](provider-observations-2026-12-04.json). Raw screenshots
+remain chat attachments; unrelated browser/account UI is not copied into the
+repository. This is supplemental provider evidence, not another load run.
+
+Render's hourly bandwidth tooltip at **16:00 GMT−5 / 21:00 UTC** shows
+**6.56 MB WebSocket responses** and **0.03 MB HTTP responses**. Earlier hourly
+points show 2.42/0.28 MB at 15:00 and 0.01/0.82 MB at 14:00. These are hourly
+buckets, not cumulative counters to subtract or traffic uniquely attributed to
+our 135-second workload. The complete run also extends beyond 16:00. The later Render application-metrics screenshot has blank usage charts: no CPU
+or memory consumption value is available. Blank graphs are not zero usage. It
+shows limits of **512 MB RAM and 0.15 CPU**, differing from the earlier reported
+0.1 CPU. Both are retained as observations; neither establishes the exact CPU
+limit in force during the load run. The maintainer explicitly accepts leaving
+Render consumption unavailable for this stage; no more collection is required.
+
+Neon Monitoring provides the following exact tooltip readings (units and clock
+labels preserved as displayed):
+
+| Displayed December 4 time | Allocated RAM |  Used RAM | Cached RAM |
+| ------------------------- | ------------: | --------: | ---------: |
+| 15:54:17                  |       1.07 GB | 297.73 MB |  316.77 MB |
+| 15:56:17                  |       1.07 GB | 306.36 MB |  317.35 MB |
+| 16:01:17                  |       1.07 GB | 314.08 MB |  318.68 MB |
+| 16:14:17                  |       1.07 GB | 312.74 MB |  319.27 MB |
+
+The screenshots do not explicitly label Neon's timezone. These samples surround
+the test's clock interval if displayed in America/Bogota, but none is a tooltip
+inside 15:58:00–16:00:15. **314.08 MB is the largest selected sample, not a proven
+workload peak.** Cached/used/allocated values are separate dashboard series; do
+not silently combine them or infer unused memory from only the used series.
+Earlier overview samples show 0.25 CU allocated and roughly 298–308 MB RAM at
+other selected times, as well as inactive periods with zero allocation. The
+configured upper bound of 2 CU is not evidence it was reached.
+
+The third batch provides numeric Neon CPU tooltips:
+
+| Displayed December 4 time | Allocated CPU |  Used CPU | Approximate share of displayed allocation |
+| ------------------------- | ------------: | --------: | ----------------------------------------: |
+| 15:54:17                  |     0.25 vCPU | 0.03 vCPU |                                       12% |
+| 16:01:17                  |     0.25 vCPU | 0.03 vCPU |                                       12% |
+| 16:08:17                  |     0.25 vCPU | 0.02 vCPU |                                        8% |
+
+Percentages above are arithmetic from rounded tooltips, not a precise utilization
+trace, run peak or average. The same timezone/alignment limits apply as for RAM.
+Deadlocks visually stay at zero in the displayed monitoring range; insert/update
+activity is visible around 16:00. Neither observation is a separate SQL inspection
+or an exact attribution to this workload. The overview also visibly identifies
+PostgreSQL 18 and a Free production branch in Ohio; its 2.04 CU-hours are
+cumulative since November 30, not this test's CPU use. One attachment in the third
+batch could not be decoded by the image viewer; its hash is retained, but no
+numeric conclusion depends on that image.
+
+These screenshots are sufficient supplemental context for the current stage.
+The maintainer chose to stop collection with Render CPU/RAM usage unavailable.
+The existing measured thirty-player envelope remains unchanged. No additional
+screenshots, hosted load, SQL access or instrumentation are required by this
+update.
+
+### Reference for a future optional measurement
+
+The service's [Render Metrics page](https://render.com/docs/service-metrics)
+provides CPU/memory graphs in actual units or percentages of the instance limit.
+[Neon Monitoring](https://neon.com/docs/introduction/monitoring-page) distinguishes
+allocated RAM/CU from usage and shows database connections. Its graphs use UTC.
+If retained and accessible in the maintainer's account, inspect the existing
+**2026-12-04 20:58:00–21:00:15 UTC** window (15:58:00–16:00:15 America/Bogota),
+including a small baseline before/after, for the correct Render service and Neon
+branch/compute. Documentation currently lists seven days of Render Hobby metric
+retention and one day of Neon Free monitoring history; availability in the actual
+account has not been checked. No new traffic, SQL access or deployment is needed
+to inspect retained dashboard metrics.
+
+These are sampled/aggregated provider measurements, not an exact continuous
+trace or an automatic attribution of every resource to our test. Record their
+resolution, units, peaks and averages before interpreting them. A finer future
+process-level trace would require separately scoped application instrumentation
+and deployment; it would still have sampling/measurement limits and would not
+replace Neon/provider metrics. Only the supplied screenshots were transcribed for this update. No independent
+dashboard access, extra load, instrumentation or SQL query was performed.
+
 Four synthetic accounts, four quizzes and four completed reports remain by the
 authorized retention decision. Their emails/quiz IDs/room IDs are recorded for
 future identified cleanup; secrets and guest credentials are not retained. No
