@@ -12,7 +12,7 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 ## 2. External UI contract and failure behavior
 
 - [x] 2.1 Document HTTP/OpenAPI and live-event interaction examples for the separate UI; verify authentication, error codes, phases, option labels, revisions, timing units, and submission acknowledgements match API tests.
-- [ ] 2.2 Test configured/disallowed UI origins using REST preflight and Socket.IO connection requests with explicit Origin headers; verify configured-origin integration and rejected disallowed live handshakes, including the documented policy for clients without Origin.
+- [x] 2.2 Test configured/disallowed UI origins using REST preflight and Socket.IO connection requests with explicit Origin headers; verify configured-origin integration and rejected disallowed live handshakes, including the documented policy for clients without Origin.
 - [ ] 2.3 Test restart/expiry restoration, synchronization, answers, and PIN reuse; implement any missing SESSION_UNAVAILABLE responses and verify no stale mutation or cross-room restoration while owners can retrieve saved data.
 - [ ] 2.4 Rehearse client disconnection, host reauthentication, late answers, and storage failure against staging; verify explicit API acknowledgements/errors and record failure/recovery evidence.
 
@@ -74,3 +74,19 @@ deployed HTTP/live acceptance remains under #63, not an added #62 prerequisite.
 Task 1.4 remains complete from #86. No release/deployment or production fault
 injection was performed. Issue #62 evidence is ready for review; the full pilot
 change and #63–66 remain separate and open.
+
+## Issue #63 deployed acceptance — 2026-12-04
+
+Task 2.2 is complete. Following explicit maintainer approval for bounded synthetic
+writes, [authenticated deployed evidence](../../../docs/deployment/evidence/api-63/authenticated-2026-12-04.json)
+passes against Render v0.1.2 for polling, direct WebSocket and verified
+polling-to-WebSocket upgrade. Exact-origin HTTP authentication, owned quiz/room,
+host/guest events, private receipt restoration/replay and owner cancellation
+match the contract. Allowed/absent-Origin anonymous connections retain
+UNAUTHORIZED/FORBIDDEN checks. The refreshed credential-free transport probe
+also passes configured/disallowed/absent-Origin policy at the same revision.
+One synthetic account and one quiz remain by approval; all three rooms were
+cancelled, with no reports, deletions, credential reuse or provider changes.
+See [scope and verification](../../../docs/deployment/evidence/api-63/README.md).
+Node transport evidence does not claim browser/UI acceptance, classroom capacity
+or failure recovery. Tasks 2.3–3.4 and #64–66 remain open; do not archive the pilot.

@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-04T19:05:02.591Z",
+  "apiOrigin": "https://robinhootatsha256.onrender.com",
+  "uiOrigin": "https://robinhoot-ui.pages.dev",
+  "scope": "Synthetic Node HTTP/Socket.IO with explicit Origin; no browser or capacity claim",
+  "pass": true,
+  "flows": [
+    {
+      "transport": "polling",
+      "pass": true
+    },
+    {
+      "transport": "websocket",
+      "pass": true
+    },
+    {
+      "transport": "polling-upgrade",
+      "pass": true
+    }
+  ],
+  "stage": "complete",
+  "revision": "3593ca1b6d7364a849bd78d441b177092783e3a2",
+  "created": {
+    "accounts": 1,
+    "quizzes": 1,
+    "rooms": 3,
+    "reports": 0
+  }
+}

@@ -109,6 +109,8 @@ jobs:
         run: pnpm exec jest --ci
       - name: Verify deployment safety checks
         run: pnpm run test:deployment
+      - name: Verify UI session rehearsal safety checks
+        run: pnpm run test:ui-session
       - name: Verify recovery safety checks
         run: pnpm run test:recovery
 

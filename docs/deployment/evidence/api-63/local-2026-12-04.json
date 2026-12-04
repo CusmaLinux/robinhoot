@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-04T19:09:16.677444+00:00",
+  "baseRevision": "0509ccf0822139c6847bcc81e50d82ce06e215b2",
+  "sessionVerifierSha256": "d238a31afb1ff94581d0148b5fd2853954cbdada914fc1dccbab33c8758a1831",
+  "database": {
+    "scope": "disposable local test container; transaction rollback",
+    "name": "robinhoot_origin_test",
+    "port": 55465,
+    "postgresMajor": 16
+  },
+  "checks": {
+    "unitTestsPassed": 256,
+    "integrationTestsPassed": 181,
+    "e2eTestsPassed": 154,
+    "sessionSafetyTestsPassed": 4,
+    "build": "pass",
+    "testTypeCheck": "pass",
+    "changedTypeScriptLint": "pass",
+    "formatting": "pass",
+    "pilotStrictValidation": "pass",
+    "localDocumentationLinks": "pass",
+    "whitespace": "pass"
+  },
+  "audit": {
+    "version": "3.53.0",
+    "base": "0509ccf0822139c6847bcc81e50d82ce06e215b2",
+    "coverage": "measured Node V8 from local executable e2e and safety tests",
+    "verdict": "pass",
+    "introducedFindings": 0,
+    "inheritedFindings": 1,
+    "suppressionsAdded": false
+  },
+  "limitations": [
+    "No browser or classroom capacity measurement",
+    "No provider configuration, release or deployment changes",
+    "No production database tests or retained recovery-fixture access"
+  ]
+}
