@@ -76,3 +76,19 @@ Swagger stays disabled. Do not deploy, restart shared services or change provide
 settings as part of local preparation. Deployment and a dedicated-environment
 HTTP/login/room/live rehearsal remain required for #63 closure. A rollback
 requires its own approved release and can interrupt in-memory rooms.
+
+## Pilot decisions — 2026-12-03
+
+The maintainer confirmed a target of one classroom with 30 players; this is an
+intended workload, not measured capacity. The production UI origin remains
+`https://robinhoot-ui.pages.dev`, consuming the Render API at
+`https://robinhootatsha256.onrender.com`.
+
+Retention: keep completed reports throughout the pilot. When the pilot ends,
+the maintainer will arrange manual deletion of identified test reports and their
+embedded player nicknames. No fixed-day expiry or automated purge is selected.
+Saved quizzes and accounts are outside this cleanup scope. No deletion is
+authorized now. The cleanup procedure and backup-copy retention remain pending;
+see [operator notes](../../../docs/deployment.md#agreed-pilot-retention--2026-12-03).
+This decision does not complete predecessor archival, operational verification
+or the non-production backup/restore rehearsal in tasks 1.1–1.4.

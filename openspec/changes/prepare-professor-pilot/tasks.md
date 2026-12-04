@@ -7,7 +7,7 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 - [ ] 1.1 Verify add-question-media-and-true-false is implemented and archived; record API hosting target, actual allowed UI origins, intended simultaneous classrooms, and agreed nickname/report retention before invitation.
 - [ ] 1.2 Prepare a staging API deployment configuration for one Nest process, HTTPS/WSS endpoint and private persistent PostgreSQL; verify the API build, migrations, REST/Swagger routing, socket upgrades, and configured UI-origin access without serving frontend assets.
 - [ ] 1.3 Add minimal readiness checks and credential-free operational signals where missing; verify database/process failures are visible without leaking tokens and document operator startup/rollback steps.
-- [ ] 1.4 Rehearse database backup/restore against non-production data; verify quizzes and completed reports reopen after restore and document the tested procedure.
+- [x] 1.4 Rehearse database backup/restore against non-production data; verify quizzes and completed reports reopen after restore and document the tested procedure.
 
 ## 2. External UI contract and failure behavior
 
@@ -24,6 +24,13 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 - [ ] 3.4 Assemble API release evidence for the build, relevant suites on a dedicated test database, origin/contract checks, workload, and backup/restore; verify each API acceptance checkpoint has actual evidence and no UI completion claim.
 
 ## Workflow follow-up
+
+- Task 1.4 evidence (2026-12-04): [Neon rehearsal procedure](../../../docs/deployment/recovery-rehearsal.md)
+  and [sanitized stage results](../../../docs/deployment/evidence/api-62/recovery-2026-12-04.json).
+  Real HTTP/Socket.IO produced a mixed quiz and durable report in an isolated test
+  project; PostgreSQL 18.7 dump/restore into an empty destination and fresh-API
+  owner retrieval/foreign-owner denial pass. Production was not changed. The maintainer chose to retain the test project and private backup for now;
+  cleanup requires a later explicit decision. Tasks 1.1–1.3 and full pilot archival remain pending.
 
 - Published issue tracking: [#62](https://github.com/CusmaLinux/robinhoot/issues/62) — 1.1–1.4; [#63](https://github.com/CusmaLinux/robinhoot/issues/63) — 2.1–2.2; [#64](https://github.com/CusmaLinux/robinhoot/issues/64) — 2.3–2.4; [#65](https://github.com/CusmaLinux/robinhoot/issues/65) — 3.1–3.2; [#66](https://github.com/CusmaLinux/robinhoot/issues/66) — 3.3–3.4. See [issue map](../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
 

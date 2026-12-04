@@ -200,9 +200,22 @@ verification, and a non-production backup/restore rehearsal are recorded. #63
 still owns full REST/Socket.IO configured-origin verification; `CORS_ORIGIN` in
 the current HTTP bootstrap does not by itself secure or configure Socket.IO.
 
-Reports include nicknames and remain stored until an explicit retention policy
-is implemented. No automated deletion, Neon backup or restore is claimed by
-this workflow. Rehearse `pg_dump`/`pg_restore` against a separate Neon branch or
+### Agreed pilot retention — 2026-12-03
+
+The maintainer chose to keep completed reports throughout the pilot, then
+manually delete test reports and their embedded player nicknames when the pilot
+ends. No fixed 30-day or 90-day expiry applies. The maintainer is responsible for
+identifying the end of the pilot and arranging the manual cleanup. This decision
+does not authorize deleting data now. Saved quizzes and accounts are outside
+this cleanup scope.
+
+No automatic deletion is implemented. Before cleanup, identify the test reports
+explicitly and review the procedure; application deletion must not be described
+as erasing copies in backups. Backup retention and the tested cleanup procedure
+still need to be documented before the pilot's operational acceptance is complete.
+
+No Neon backup or restore is claimed by this workflow.
+Rehearse `pg_dump`/`pg_restore` against a separate Neon branch or
 dedicated test database, then verify owned quizzes/reports through HTTP before
 inviting participants. Never restore over the live pilot database as a test.
 

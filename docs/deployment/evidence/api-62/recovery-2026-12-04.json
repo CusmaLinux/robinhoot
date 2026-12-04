@@ -1,0 +1,69 @@
+{
+  "scope": "Neon test project plus isolated loopback API; no Render deployment",
+  "project": "long-king-51321058",
+  "stages": {
+    "preflight": {
+      "source": {
+        "database": "robinhoot_recovery_source_test",
+        "version": "180007",
+        "objects": 0,
+        "clientTlsVerified": true
+      },
+      "restore": {
+        "database": "robinhoot_recovery_restore_test",
+        "version": "180007",
+        "objects": 0,
+        "clientTlsVerified": true
+      },
+      "recordedAt": "2026-12-04T16:11:55.329Z"
+    },
+    "seed": {
+      "mixedQuiz": true,
+      "completedReportVersion": 2,
+      "score": 2000,
+      "nicknamePreserved": true,
+      "foreignOwnerDenied": true,
+      "apiBoundToLoopback": true,
+      "recordedAt": "2026-12-04T16:12:41.240Z"
+    },
+    "backup": {
+      "clientVersion": "pg_dump (PostgreSQL) 18.7",
+      "format": "custom",
+      "sha256": "6f62d3910f4e33a3b830ebd9fdc3b1bb9380ea69ea72965992e75b6f1d0cbf3b",
+      "exitCode": 0,
+      "recordedAt": "2026-12-04T16:13:34.469Z"
+    },
+    "restore": {
+      "exitCode": 0,
+      "destinationWasEmpty": true,
+      "atomicTransaction": true,
+      "cleanOrDropUsed": false,
+      "recordedAt": "2026-12-04T16:14:12.531Z"
+    },
+    "verify": {
+      "serverVersion": "180007",
+      "clientTlsVerified": true,
+      "freshApiAndPool": true,
+      "ownerLogin": true,
+      "exactQuizEquality": true,
+      "exactReportEquality": true,
+      "exactHistoryEquality": true,
+      "foreignOwnerDenied": true,
+      "recordedAt": "2026-12-04T16:14:44.832Z"
+    }
+  },
+  "apiSourceCommit": "3593ca1b6d7364a849bd78d441b177092783e3a2",
+  "rehearsalScripts": "Uncommitted scripts/recovery source in the accompanying change; no API runtime source edits",
+  "limitations": [
+    "Not a Render redeployment or provider-managed point-in-time recovery test",
+    "Not a 30-player capacity test",
+    "No production data copied or modified",
+    "Temporary Neon databases and local private artifacts retained pending maintainer cleanup review"
+  ],
+  "resourceRetentionDecision": {
+    "date": "2026-12-04",
+    "testProject": "Retain for future practice",
+    "privateBackup": "Retain through PR review",
+    "deletionAuthorized": false
+  }
+}
