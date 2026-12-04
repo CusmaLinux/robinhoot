@@ -1,0 +1,317 @@
+{
+  "source": "User-supplied dashboard screenshots in this chat, three batches; transcribed visible tooltips and limit labels only",
+  "receivedDate": "2026-12-04",
+  "status": "partial provider evidence, accepted for current stage; not an exact workload resource trace",
+  "provenance": [
+    {
+      "batch": 1,
+      "image": 1,
+      "attachmentName": "codex-clipboard-2f1160a6-b1a3-447e-8d87-0f4782eafae5.png",
+      "sha256": "16a4b1fec1cd1bd67d0d57c3f41b82c474cf9a4bf085f48a17a1235a3000fa8a"
+    },
+    {
+      "batch": 1,
+      "image": 2,
+      "attachmentName": "codex-clipboard-7427ad5a-6e61-466b-9e06-cd645f246782.png",
+      "sha256": "ae99f689bab3d2860df39a2bc223429e86466b2d0351a690239e3dc958ad5b4f"
+    },
+    {
+      "batch": 1,
+      "image": 3,
+      "attachmentName": "codex-clipboard-0fef7196-ca3f-41d2-a0bb-8e6ec43218bc.png",
+      "sha256": "8069cef4c94b1ccc28c8c6e019c28dd72cca74090dff86867b2659f8849865fb"
+    },
+    {
+      "batch": 1,
+      "image": 4,
+      "attachmentName": "codex-clipboard-af793f1a-af5f-46ae-ba3f-b2c38d2406ec.png",
+      "sha256": "52dabb16c77403228a5e69d7e8a4b30cc5befe5f8bf0190da8f356e81eb83d0a"
+    },
+    {
+      "batch": 1,
+      "image": 5,
+      "attachmentName": "codex-clipboard-b12212d7-690e-42d1-a72c-a3e45056b698.png",
+      "sha256": "1485eb5e4906323147d6a9c1b9d3d606743542bbae8ca3523335c6749fea0ed9"
+    },
+    {
+      "batch": 1,
+      "image": 6,
+      "attachmentName": "codex-clipboard-6ff59a67-f694-4a78-9523-810214308c8e.png",
+      "sha256": "83aaab8f45441b1c97223755494b5dd7c905f7d7c1f02227a714051be4740f4e"
+    },
+    {
+      "batch": 1,
+      "image": 7,
+      "attachmentName": "codex-clipboard-8e4d5f68-4bf8-4bf2-9bc4-8c8f6a23acb1.png",
+      "sha256": "ed3d9a786ceb0722e1b5626f453bf012ef440938a1fd8cf35f1a3cfa18bef1b0"
+    },
+    {
+      "batch": 1,
+      "image": 8,
+      "attachmentName": "codex-clipboard-02e4bf86-7b0f-4d21-9440-48e2b994a41a.png",
+      "sha256": "83aaab8f45441b1c97223755494b5dd7c905f7d7c1f02227a714051be4740f4e"
+    },
+    {
+      "batch": 1,
+      "image": 9,
+      "attachmentName": "codex-clipboard-a56f012b-9616-4bfa-8cb3-54b96f87bb9c.png",
+      "sha256": "59cf394da7ce8635ced0ac9839de92dec85367132df47443a565a5565b0699a8"
+    },
+    {
+      "batch": 1,
+      "image": 10,
+      "attachmentName": "codex-clipboard-da120b36-d3e6-4b5e-abab-c40d772713f6.png",
+      "sha256": "9e8ebd4819e2c60ffffc0312f31957441ee266a1f4dfe670de6d842bb20f197d"
+    },
+    {
+      "batch": 1,
+      "image": 11,
+      "attachmentName": "codex-clipboard-f1262b3c-0f8b-4064-9767-ec3cb0eaa088.png",
+      "sha256": "0bdd48806afdb661db5883beb904d1710d12afc28ed7120dafa63dc5abf2bfe1"
+    },
+    {
+      "batch": 2,
+      "image": 1,
+      "attachmentName": "codex-clipboard-5b71fe12-1f37-4374-97c5-3e318a849f7c.png",
+      "sha256": "b7ba5a5e5b2f8c27967c084e5239bb25874f215d1c5fb7077ca10d3371c0033b"
+    },
+    {
+      "batch": 2,
+      "image": 2,
+      "attachmentName": "codex-clipboard-97ef767f-1824-4497-b8f7-323ee7748852.png",
+      "sha256": "5e66c7a15131b4c121fa3d46ee05152878b3316ef967f0f6c3d611285dc97215"
+    },
+    {
+      "batch": 2,
+      "image": 3,
+      "attachmentName": "codex-clipboard-d374d5c6-e1a4-442f-a5c9-af2dd1fec49c.png",
+      "sha256": "02111e9707d28d55aae4e7105c814102715d800eb7bdb34a1905f9b60f59f77d"
+    },
+    {
+      "batch": 2,
+      "image": 4,
+      "attachmentName": "codex-clipboard-c7105f09-2212-4d98-b371-044607b61d14.png",
+      "sha256": "99f6fc88104dd40dcf52d7ed059bbe062c867f79a44cae8ca1edc54efb014402"
+    },
+    {
+      "batch": 3,
+      "image": 1,
+      "attachmentName": "codex-clipboard-d4153f1e-7b42-4efa-ad44-d59ac6486fb0.png",
+      "sha256": "ee58db3155b2345ae82f6e24c49e57452a4d19824c8594622f0bff2aa396297a"
+    },
+    {
+      "batch": 3,
+      "image": 2,
+      "attachmentName": "codex-clipboard-f8ef056d-17c0-4a98-8831-c2b1d5dea026.png",
+      "sha256": "90a584ef8f3a61843e950a43155961512aa2d83860bc3ca2ca0fead624777034"
+    },
+    {
+      "batch": 3,
+      "image": 3,
+      "attachmentName": "codex-clipboard-21136dca-095b-458d-ade9-19f6711d48c3.png",
+      "sha256": "cbe4d0859af3ca56d7111f4d21eb6f4ed2510b2fa807f850cb241ff066dd35e4"
+    },
+    {
+      "batch": 3,
+      "image": 4,
+      "attachmentName": "codex-clipboard-4e5e22c8-c81d-4c7b-9fce-3a337fb95318.png",
+      "sha256": "e5a889978c7126ca7cdc1d38f53c257cd3f4869dfaecbea795bb34f28c57f726",
+      "note": "Image could not be decoded by the image viewer; no metric readings transcribed from this attachment."
+    },
+    {
+      "batch": 3,
+      "image": 5,
+      "attachmentName": "codex-clipboard-9c07896a-d7e8-4723-be42-adb7c7da563b.png",
+      "sha256": "aff285a82d1aec03e81614912d363e29d5e952d91f8e33e648fecadb943bae6a"
+    }
+  ],
+  "rawScreenshotsCommitted": false,
+  "rawScreenshotNote": "Original attachments include unrelated browser/account UI and remain in the chat; only metric observations and attachment hashes are recorded here.",
+  "workloadWindow": {
+    "utcStart": "2026-12-04T20:58:00.192Z",
+    "utcEnd": "2026-12-04T21:00:15.408Z",
+    "America/Bogota": "15:58:00\u201316:00:15"
+  },
+  "render": {
+    "metric": "outbound bandwidth",
+    "resolution": "one point per hour, explicitly shown in screenshot",
+    "observations": [
+      {
+        "batch": 1,
+        "image": 3,
+        "displayedLocalTime": "Dec 4 02:00:00 PM GMT-5",
+        "displayedUtcTime": "Dec 4 07:00:00 PM UTC",
+        "websocketResponsesMb": 0.01,
+        "httpResponsesMb": 0.82,
+        "serviceInitiatedMb": 0.1
+      },
+      {
+        "batch": 1,
+        "image": 2,
+        "displayedLocalTime": "Dec 4 03:00:00 PM GMT-5",
+        "displayedUtcTime": "Dec 4 08:00:00 PM UTC",
+        "websocketResponsesMb": 2.42,
+        "httpResponsesMb": 0.28
+      },
+      {
+        "batch": 1,
+        "image": 1,
+        "displayedLocalTime": "Dec 4 04:00:00 PM GMT-5",
+        "displayedUtcTime": "Dec 4 09:00:00 PM UTC",
+        "websocketResponsesMb": 6.56,
+        "httpResponsesMb": 0.03
+      }
+    ],
+    "attribution": "Hourly buckets include other traffic; not cumulative counters to subtract, not the exact bytes of the 135-second workload. The point at 21:00 UTC does not isolate the entire run, which ends after 21:00.",
+    "cpuAndRamReadingsProvided": false,
+    "applicationMetricsScreenshot": {
+      "batch": 3,
+      "image": 5,
+      "memoryLimitMb": 512,
+      "cpuLimitCores": 0.15,
+      "usageSeries": "Graphs are blank; no CPU or memory consumption value visible; blank is not zero",
+      "configurationDiscrepancy": "Dashboard label 0.15 CPU differs from earlier maintainer report 0.1 CPU. Both observations retained; no evidence establishes the historical limit during the load run."
+    },
+    "maintainerDecision": "Maintainer reports CPU/RAM consumption unavailable in this monitor and explicitly asks to leave it at that; no further Render metric collection required for this stage."
+  },
+  "neon": {
+    "context": {
+      "branch": "production",
+      "plan": "Free",
+      "region": "AWS US East 2 (Ohio)",
+      "postgresMajorVersion": 18,
+      "configuredCuRange": "0.25\u20132 CU"
+    },
+    "timezone": "Not explicitly identified in screenshot tooltips; raw displayed labels retained without silently converting to UTC",
+    "overviewSamples": [
+      {
+        "batch": 1,
+        "image": 4,
+        "displayedTime": "Dec 4, 2026 12:05:21 pm",
+        "endpointInactive": true,
+        "allocatedCu": 0,
+        "ramUsageMb": 0
+      },
+      {
+        "batch": 1,
+        "image": 5,
+        "displayedTime": "Dec 4, 2026 12:15:21 pm",
+        "allocatedCu": 0.25,
+        "ramUsageMb": 307.63
+      },
+      {
+        "batch": 1,
+        "image": 6,
+        "duplicateImage": 8,
+        "displayedTime": "Dec 4, 2026 12:55:21 pm",
+        "endpointInactive": true,
+        "allocatedCu": 0,
+        "ramUsageMb": 0
+      },
+      {
+        "batch": 1,
+        "image": 7,
+        "displayedTime": "Dec 4, 2026 1:35:21 pm",
+        "allocatedCu": 0.25,
+        "ramUsageMb": 305.34
+      },
+      {
+        "batch": 1,
+        "image": 9,
+        "displayedTime": "Dec 4, 2026 2:15:21 pm",
+        "allocatedCu": 0.25,
+        "ramUsageMb": 305.34
+      },
+      {
+        "batch": 1,
+        "image": 10,
+        "displayedTime": "Dec 4, 2026 3:15:21 pm",
+        "allocatedCu": 0.25,
+        "ramUsageMb": 298.18
+      },
+      {
+        "batch": 1,
+        "image": 11,
+        "displayedTime": "Dec 4, 2026 3:25:21 pm",
+        "endpointInactive": true,
+        "allocatedCu": 0,
+        "ramUsageMb": 0
+      }
+    ],
+    "monitoringRamSamples": [
+      {
+        "batch": 2,
+        "image": 1,
+        "displayedTime": "Dec 4, 2026 3:54:17 pm",
+        "allocatedGb": 1.07,
+        "usedMb": 297.73,
+        "cachedMb": 316.77
+      },
+      {
+        "batch": 2,
+        "image": 2,
+        "displayedTime": "Dec 4, 2026 3:56:17 pm",
+        "allocatedGb": 1.07,
+        "usedMb": 306.36,
+        "cachedMb": 317.35
+      },
+      {
+        "batch": 2,
+        "image": 3,
+        "displayedTime": "Dec 4, 2026 4:01:17 pm",
+        "allocatedGb": 1.07,
+        "usedMb": 314.08,
+        "cachedMb": 318.68
+      },
+      {
+        "batch": 2,
+        "image": 4,
+        "displayedTime": "Dec 4, 2026 4:14:17 pm",
+        "allocatedGb": 1.07,
+        "usedMb": 312.74,
+        "cachedMb": 319.27
+      }
+    ],
+    "cpu": "Third screenshot batch supplies numeric CPU tooltip readings of 0.03, 0.03 and 0.02 vCPU against 0.25 vCPU allocated at selected times. These are rounded samples, not a synchronized workload peak/mean; screenshot timezone remains unconfirmed.",
+    "deadlocks": "Graph visually stays at zero in supplied monitoring range; not an independently queried event log.",
+    "rows": "Insert/update activity visible near displayed 4 PM; no exact tooltip or workload-attributed row total supplied.",
+    "usageSinceNov30": "Overview shows 2.04 CU-hours; cumulative account/project context, not compute used by this workload.",
+    "interpretation": "RAM samples bracket the displayed local-clock test interval if dashboard labels are America/Bogota, but no selected tooltip lies exactly within 15:58:00\u201316:00:15 and the dashboard timezone is not confirmed. The largest selected RAM sample, 314.08 MB, is not established as the run peak. Used/cached/allocated values are retained separately.",
+    "monitoringCpuSamples": [
+      {
+        "batch": 3,
+        "image": 1,
+        "displayedTime": "Dec 4, 2026 3:54:17 pm",
+        "allocatedVcpu": 0.25,
+        "usedVcpu": 0.03,
+        "approxPercentOfDisplayedAllocation": 12,
+        "note": "Derived from rounded tooltip values; not workload peak or average"
+      },
+      {
+        "batch": 3,
+        "image": 2,
+        "displayedTime": "Dec 4, 2026 4:01:17 pm",
+        "allocatedVcpu": 0.25,
+        "usedVcpu": 0.03,
+        "approxPercentOfDisplayedAllocation": 12,
+        "note": "Derived from rounded tooltip values; not workload peak or average"
+      },
+      {
+        "batch": 3,
+        "image": 3,
+        "displayedTime": "Dec 4, 2026 4:08:17 pm",
+        "allocatedVcpu": 0.25,
+        "usedVcpu": 0.02,
+        "approxPercentOfDisplayedAllocation": 8,
+        "note": "Derived from rounded tooltip values; not workload peak or average"
+      }
+    ]
+  },
+  "limits": [
+    "Render CPU/RAM graphs show no consumption series; absence accepted by maintainer for current stage",
+    "Render displayed CPU limit 0.15 differs from earlier reported 0.1; historical run limit not independently established",
+    "No exact synchronized workload resource peak or average; Neon numeric CPU readings are adjacent selected samples",
+    "One attachment in third batch could not be decoded and is not used for numeric conclusions",
+    "No additional workload, dashboard access, deployment or SQL access performed"
+  ]
+}
