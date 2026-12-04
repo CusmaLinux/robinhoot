@@ -27,6 +27,15 @@ export async function startApi(databaseUrl, jwtSecret) {
     if (!message.port) throw new Error('Isolated API failed to initialize');
     return {
       base: `http://127.0.0.1:${message.port}`,
+      async resources() {
+        const message = once(child, 'message', {
+          signal: AbortSignal.timeout(5000),
+        });
+        child.send({ type: 'resources' });
+        const [reply] = await message;
+        if (!reply.resources) throw new Error('Missing API resource sample');
+        return reply.resources;
+      },
       async stop() {
         const exited = once(child, 'exit');
         child.kill('SIGTERM');

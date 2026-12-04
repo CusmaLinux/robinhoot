@@ -2118,6 +2118,71 @@ describe('Lobby Socket.IO transport', () => {
     });
   });
 
+  it('enforces T-1, T and T+1 across thirty real guests with close callbacks withheld', async () => {
+    const host = await connectHost();
+    const players = await Promise.all(
+      Array.from({ length: 30 }, async (_, index) => {
+        const guest = await connect();
+        admission(await join(guest, `Boundary${index}`));
+        return guest;
+      }),
+    );
+    const opened = await openQuestion(host, 'host.start', 30);
+    const answers = players.map(() => ({
+      roomId: room.roomId,
+      questionId: opened.questionId,
+      optionId: opened.question.options[0].id,
+      submissionId: randomUUID(),
+    }));
+    runtime.elapse(19_999);
+    const accepted = await Promise.all(
+      players
+        .slice(0, 10)
+        .map((guest, index) =>
+          ack<AnswerReceipt>(guest, 'answer.submit', answers[index]),
+        ),
+    );
+    expect(accepted).toMatchObject(
+      Array.from({ length: 10 }, () => ({
+        ok: true,
+        data: { acceptedAt: opened.deadline - 1 },
+      })),
+    );
+    for (const offset of [10, 20]) {
+      runtime.elapse(1); // Neither scheduler nor client clock decides admission.
+      const rejected = await Promise.all(
+        players
+          .slice(offset, offset + 10)
+          .map((guest, index) =>
+            ack(guest, 'answer.submit', answers[offset + index]),
+          ),
+      );
+      expect(rejected).toMatchObject(
+        Array.from({ length: 10 }, () => ({
+          ok: false,
+          error: { code: 'LATE_ANSWER' },
+        })),
+      );
+    }
+    const states = await Promise.all(
+      players.map((guest) =>
+        ack<QuestionState>(guest, 'state.sync', { roomId: room.roomId }),
+      ),
+    );
+    expect(states).toMatchObject(
+      players.map((_, index) => ({
+        ok: true,
+        data: {
+          phase: 'question_reveal',
+          score: index < 10 ? 1000 : 0,
+        },
+      })),
+    );
+    expect(await ack(players[0], 'answer.submit', answers[0])).toEqual(
+      accepted[0],
+    );
+  });
+
   it('serializes simultaneous different submissions into one accepted answer', async () => {
     const { guest, input, state } = await openForGuest();
     const second = {

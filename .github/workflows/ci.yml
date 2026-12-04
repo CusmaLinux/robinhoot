@@ -113,6 +113,8 @@ jobs:
         run: pnpm run test:ui-session
       - name: Verify recovery safety checks
         run: pnpm run test:recovery
+      - name: Verify classroom workload safety and measurement checks
+        run: pnpm run test:classroom
 
   # ---------------------------------------------------------------------------
   # Integration tests: test/*.spec.ts (NOT *.e2e-spec.ts).
@@ -163,7 +165,7 @@ jobs:
   e2e-tests:
     name: E2E tests (Postgres + rollback)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     services:
       postgres:
         image: postgres:16-alpine
@@ -194,6 +196,15 @@ jobs:
         run: pnpm run build
       - name: Verify live-state loss and durable history across restart
         run: pnpm run test:session-restart
+      - name: Rehearse one and three local thirty-player classrooms
+        run: pnpm run verify:classroom:local /tmp/classroom-local.json
+      - name: Preserve classroom measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: classroom-local
+          path: /tmp/classroom-local.json
+          if-no-files-found: ignore
       - name: Run e2e suite
         run: pnpm exec jest --config ./test/jest-e2e.json --ci --runInBand --detectOpenHandles
 

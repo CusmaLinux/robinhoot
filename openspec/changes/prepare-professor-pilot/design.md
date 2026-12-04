@@ -145,3 +145,22 @@ long expiry boundaries; authentication and TCP remain real. Faults are isolated
 to local staging, with no Render restart, provider change, production database
 use or second hosted staging prerequisite. This records API failure behavior;
 #65–66 retain capacity and final handoff, and the full pilot stays active.
+
+## Classroom workload preparation — issue #65 (2026-12-04)
+
+[Local evidence](../../../docs/deployment/evidence/api-65/README.md) rehearses one
+room of thirty and a provisional three-room/ninety-player aggregate with real
+compiled API processes, Socket.IO clients, deadlines and SQL reports. The first
+round submits thirty concurrent answers per room, the second includes incorrect
+and missing answers. Check exact scores/ranks, private receipts, all room-local
+broadcasts, forbidden cross-room commands and owned reports. A separate real-client
+E2E checks T−1/T/T+1 with only the room clock controlled.
+
+Keep the 60/source/minute admission budget. The three-room single-source test
+verifies the 61st rejection then waits for the next window; 93 connected sockets
+do not establish ninety instantaneous admissions. #43's fifty-connection goal
+is distinct from agreed one-classroom demand and stays separately tracked.
+Latency/resource measurements are local only, not a Render Free/Neon capacity
+promise or 500 ms SLA. Shared-service load needs its own bounded authorization;
+tasks 3.1–3.2 remain open until the deployed gate is verified. No production
+behavior, admission limit, migration, deployment or cleanup is changed.

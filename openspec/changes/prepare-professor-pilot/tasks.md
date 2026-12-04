@@ -107,3 +107,15 @@ Only room time and the local PIN generator are controlled for long boundaries.
 No Render outage/mutation, deployment, provider change or production DB use
 occurred. No second hosted staging or private-network requirement was added.
 Capacity and final handoff remain tasks 3.1–3.4 / #65–66; do not archive the pilot.
+
+## Issue #65 local workload preparation — 2026-12-04
+
+[Workload procedure and evidence](../../../docs/deployment/evidence/api-65/README.md)
+cover a local thirty-player classroom and provisional three-room isolation,
+exact cutoff, useful outcomes, deterministic reports and resource/latency
+measurement. Same-source aggregate admission respects the 60/minute budget;
+#43's fifty-connection goal stays separate. Tasks 3.1–3.2 remain unchecked:
+local results do not measure the deployed Render service and the earlier #63
+synthetic authorization does not cover shared-service load. Obtain bounded
+workload approval and record that deployed gate before closing #65. Tasks
+3.3–3.4 / #66 and full pilot archival remain separate.
