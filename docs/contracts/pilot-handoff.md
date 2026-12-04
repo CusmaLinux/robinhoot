@@ -144,11 +144,21 @@ preserves data and version-2 readers. The minimal signals do not constitute an
 alerting platform or detailed room metrics. Deployment/fault injection and new
 shared-service rehearsals require their own scope and authorization.
 
-## External product follow-up
+## Accepted simulated MVP and subsequent product follow-up
 
-The UI repository owns screens, credential storage, countdowns, reconnect/error
-presentation, image loading/fallback, keyboard/screen-reader accessibility,
-real-browser/device/network checks and the unaided professor rehearsal. These
-remain separate work. Actual UI issue URLs are not known here; add them when
-available. Publishing API evidence neither completes that work nor certifies the
-joint classroom product. This handoff sends no message to another maintainer.
+The UI simulated MVP rehearsal is **completed and accepted with known limitations**
+on 2026-12-03. [UI PR #44](https://github.com/CusmaLinux/robinhoot-ui/pull/44)
+is merged and closes [UI issue #20](https://github.com/CusmaLinux/robinhoot-ui/issues/20).
+The [accepted-delivery record](https://github.com/CusmaLinux/robinhoot-ui/blob/5c91e850492fd819a53251382788c14018af1607/docs/deployment/evidence/ui-18/accepted-delivery.md)
+records the maintainer's explicit acceptance of the adjusted simulated scope.
+Chromium/Firefox synthetic journeys and Chromium zoom checks support that
+acceptance; the retained Firefox editor finding and unavailable WebKit coverage
+keep their disclosed status. This API handoff does not reopen MVP acceptance.
+
+The first real professor/student trial, physical-phone checks and spoken desktop
+screen-reader checks were explicitly deferred until after QA/UI/UX work. They
+remain subsequent product follow-up, rather than uncompleted conditions of the
+accepted simulated MVP. Synthetic UI boundaries do not demonstrate deployed API
+durability or thirty-player capacity; the separate API evidence covers its own
+scope. UI acceptance does not automatically close API issues, archive OpenSpec,
+merge a PR or authorize deployment. This handoff sends no external message.

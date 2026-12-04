@@ -107,9 +107,18 @@ checking a specific commit. The selected Render workload ran at v0.1.2/revision
 behavior must be included and verified in a future authorized release before
 using that newer contract as a deployed guarantee.
 
-UI screens, accessibility, real-device/browser/network checks and an unaided
-professor rehearsal remain external product work. Actual UI issue URLs are not
-known and none are invented. Operational follow-up includes cleanup procedure,
+The UI simulated MVP is completed and accepted with known limitations, as
+recorded in merged [UI PR #44](https://github.com/CusmaLinux/robinhoot-ui/pull/44),
+closing [UI issue #20](https://github.com/CusmaLinux/robinhoot-ui/issues/20).
+The [pinned acceptance record](https://github.com/CusmaLinux/robinhoot-ui/blob/5c91e850492fd819a53251382788c14018af1607/docs/deployment/evidence/ui-18/accepted-delivery.md)
+records the maintainer's 2026-12-03 scope decision and acceptance. Synthetic
+Chromium/Firefox journeys and Chromium zoom checks support it; the known Firefox
+editor finding and unavailable WebKit coverage remain disclosed. First real
+professor/student use, physical-phone and spoken desktop AT checks are explicitly
+deferred until after QA/UI/UX, rather than blockers to that accepted simulated
+MVP. UI simulation does not establish API capacity or persistence; API evidence
+above remains independently scoped. This reconciles the UI acceptance without
+reopening it or automatically archiving the API change. Operational follow-up includes cleanup procedure,
 backup-copy retention and any broader telemetry; these are explicit limits of
 current acceptance, not newly implemented features. No deployment, provider
 change, shared fault injection, new shared load, backup overwrite or deletion

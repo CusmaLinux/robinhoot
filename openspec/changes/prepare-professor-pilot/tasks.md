@@ -154,8 +154,11 @@ owned SQL history. The matrix links each API checkpoint to scoped build,
 dedicated-DB suites, origins/contracts, deployed workload and backup/restore
 evidence. It distinguishes prior runs from new verification and deployed v0.1.2
 from current main source. No new shared workload, fault injection or deployment
-was performed. UI screens/accessibility/devices and unaided professor rehearsal
-remain external; no unknown UI issue URL is invented. Cleanup procedure and
+was performed. The simulated UI MVP is accepted with limitations through merged
+[UI PR #44](https://github.com/CusmaLinux/robinhoot-ui/pull/44) /
+[UI issue #20](https://github.com/CusmaLinux/robinhoot-ui/issues/20).
+First real professor/student, physical-phone and spoken desktop AT checks are
+explicitly deferred until after QA/UI/UX; they do not reopen that acceptance. Cleanup procedure and
 backup-copy retention remain explicit operational follow-up.
 
 All twelve API tasks now have evidence; final acceptance review and main-spec

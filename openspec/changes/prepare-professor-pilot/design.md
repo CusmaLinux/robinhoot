@@ -204,6 +204,10 @@ at v0.1.2. It does not claim the current main/#64 behavior deployed. One classro
 of thirty remains the supported measured envelope. Supplemental provider samples
 and missing Render CPU/RAM usage retain #65's accepted limits. Detailed telemetry,
 cleanup procedure and backup-copy retention remain explicit operational follow-up.
-UI/device/accessibility and unaided professor rehearsal remain external product
-work. Full pilot archival/main-spec sync requires its final acceptance review;
+The simulated UI MVP is accepted with limitations in merged
+[UI PR #44](https://github.com/CusmaLinux/robinhoot-ui/pull/44), closing
+[UI issue #20](https://github.com/CusmaLinux/robinhoot-ui/issues/20).
+First real professor/student, physical-phone and spoken desktop AT checks are
+explicitly deferred until after QA/UI/UX and do not reopen simulated MVP acceptance.
+Full pilot archival/main-spec sync requires its final acceptance review;
 it is not performed by this handoff. Earlier checkpoint notes are historical.
