@@ -13,8 +13,8 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 - [x] 2.1 Document HTTP/OpenAPI and live-event interaction examples for the separate UI; verify authentication, error codes, phases, option labels, revisions, timing units, and submission acknowledgements match API tests.
 - [x] 2.2 Test configured/disallowed UI origins using REST preflight and Socket.IO connection requests with explicit Origin headers; verify configured-origin integration and rejected disallowed live handshakes, including the documented policy for clients without Origin.
-- [ ] 2.3 Test restart/expiry restoration, synchronization, answers, and PIN reuse; implement any missing SESSION_UNAVAILABLE responses and verify no stale mutation or cross-room restoration while owners can retrieve saved data.
-- [ ] 2.4 Rehearse client disconnection, host reauthentication, late answers, and storage failure against staging; verify explicit API acknowledgements/errors and record failure/recovery evidence.
+- [x] 2.3 Test restart/expiry restoration, synchronization, answers, and PIN reuse; implement any missing SESSION_UNAVAILABLE responses and verify no stale mutation or cross-room restoration while owners can retrieve saved data.
+- [x] 2.4 Rehearse client disconnection, host reauthentication, late answers, and storage failure against staging; verify explicit API acknowledgements/errors and record failure/recovery evidence.
 
 ## 3. Measure API capacity and deliver the integration handoff
 
@@ -90,3 +90,20 @@ cancelled, with no reports, deletions, credential reuse or provider changes.
 See [scope and verification](../../../docs/deployment/evidence/api-63/README.md).
 Node transport evidence does not claim browser/UI acceptance, classroom capacity
 or failure recovery. Tasks 2.3–3.4 and #64–66 remain open; do not archive the pilot.
+
+
+## Issue #64 isolated acceptance — 2026-12-04
+
+Tasks 2.3–2.4 are complete with [local staging evidence](../../../docs/deployment/evidence/api-64/README.md).
+Missing rooms return SESSION_UNAVAILABLE for restore/sync/answers on new or
+obsolete bound sockets. Retained closures preserve ROOM_CLOSED. Forced local
+PIN reuse cannot rebind old identities or secrets; cross-room authority remains
+required. A compiled API process restart loses live state while exact saved
+quiz/report/history and owner boundaries survive in SQL. Real PostgreSQL write
+rejection yields retryable REPORT_SAVE_FAILED, no completion and unchanged reveal;
+the same command succeeds once after recovery. Existing real-client rehearsals
+cover disconnect, expired JWT, owner login/return and exact late-answer cutoff.
+Only room time and the local PIN generator are controlled for long boundaries.
+No Render outage/mutation, deployment, provider change or production DB use
+occurred. No second hosted staging or private-network requirement was added.
+Capacity and final handoff remain tasks 3.1–3.4 / #65–66; do not archive the pilot.

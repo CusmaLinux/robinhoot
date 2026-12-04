@@ -28,7 +28,8 @@
     "test:ui-session": "node --test scripts/verify-ui-session.test.mjs",
     "test:deployment": "node --test scripts/deploy/*.test.mjs",
     "recovery": "node scripts/recovery/run.mjs",
-    "test:recovery": "node --test scripts/recovery/*.test.mjs"
+    "test:recovery": "node --test scripts/recovery/*.test.mjs",
+    "test:session-restart": "node --test scripts/session-restart.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.27",

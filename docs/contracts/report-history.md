@@ -107,7 +107,8 @@ finalization**. Reconnection, state reads and finish retries do not extend this
 window. At the boundary, a timer or the next checked live operation releases
 room credentials, private answer/command receipts, owner/PIN indexes and lifecycle
 timers. Cleanup does not emit cancellation or delete PostgreSQL reports. Old live
-operations fail; expired room credentials cannot be promoted to history access.
+restore, sync and answer operations return `SESSION_UNAVAILABLE`; expired room
+credentials cannot be promoted to history access. See [session availability](session-availability.md).
 An owner can create a fresh room after cleanup. Restart drops live rooms earlier;
 only stored reports survive. Durable report deletion/retention is a separate
 operational policy to settle before the professor pilot.
