@@ -3,9 +3,10 @@ import { fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { io } from 'socket.io-client';
+import { apiProcessUrl } from './api-process.mjs';
 
 export async function startApi(databaseUrl, jwtSecret) {
-  const child = fork(new URL('./api-process.mjs', import.meta.url), [], {
+  const child = fork(apiProcessUrl, [], {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,
@@ -45,7 +46,7 @@ export async function startApi(databaseUrl, jwtSecret) {
   }
 }
 
-export async function http(
+async function http(
   base,
   path,
   { token, body, method = 'GET', status = 200 } = {},
@@ -67,7 +68,7 @@ export async function http(
   return response.json();
 }
 
-export async function login(base, credentials) {
+async function login(base, credentials) {
   return (
     await http(base, '/auth/login', { method: 'POST', body: credentials })
   ).accessToken;
@@ -98,18 +99,7 @@ async function ack(socket, event, body) {
   return result.data;
 }
 
-export async function createFixture(base) {
-  const credentials = {
-    email: `recovery-${randomUUID()}@example.invalid`,
-    password: `Recovery!${randomUUID()}aA1`,
-  };
-  const foreign = {
-    ...credentials,
-    email: `foreign-${randomUUID()}@example.invalid`,
-  };
-  for (const body of [credentials, foreign])
-    await http(base, '/auth/register', { method: 'POST', body, status: 201 });
-  const token = await login(base, credentials);
+async function authorQuiz(base, token) {
   const draft = await http(base, '/quizzes', {
     token,
     method: 'POST',
@@ -150,6 +140,51 @@ export async function createFixture(base) {
     body: { title: draft.title, questions },
   });
   assert.equal(quiz.hostable, true);
+  return quiz;
+}
+
+async function playQuestions(host, guest, room, questions) {
+  for (let index = 0; index < questions.length; index++) {
+    const current = await ack(host, 'state.sync', { roomId: room.roomId });
+    const opened = await ack(host, index === 0 ? 'host.start' : 'host.next', {
+      roomId: room.roomId,
+      commandId: randomUUID(),
+      expectedRevision: current.revision,
+    });
+    await ack(guest, 'answer.submit', {
+      roomId: room.roomId,
+      questionId: opened.questionId,
+      optionId: questions[index].correctOptionIds[0],
+      submissionId: randomUUID(),
+    });
+    const revealed = await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('Expected real question reveal')),
+        20000,
+      );
+      host.once('question.revealed', (state) => {
+        clearTimeout(timer);
+        resolve(state);
+      });
+    });
+    assert.equal(revealed.phase, 'question_reveal');
+  }
+}
+
+export async function createFixture(base) {
+  const credentials = {
+    email: `recovery-${randomUUID()}@example.invalid`,
+    password: `Recovery!${randomUUID()}aA1`,
+  };
+  const foreign = {
+    ...credentials,
+    email: `foreign-${randomUUID()}@example.invalid`,
+  };
+  for (const body of [credentials, foreign])
+    await http(base, '/auth/register', { method: 'POST', body, status: 201 });
+  const token = await login(base, credentials);
+  const quiz = await authorQuiz(base, token);
+  const questions = quiz.questions;
   const room = await http(base, '/rooms', {
     token,
     method: 'POST',
@@ -168,31 +203,7 @@ export async function createFixture(base) {
       nickname: 'RecoveryPlayer',
       requestId: randomUUID(),
     });
-    for (let index = 0; index < questions.length; index++) {
-      const current = await ack(host, 'state.sync', { roomId: room.roomId });
-      const opened = await ack(host, index === 0 ? 'host.start' : 'host.next', {
-        roomId: room.roomId,
-        commandId: randomUUID(),
-        expectedRevision: current.revision,
-      });
-      await ack(guest, 'answer.submit', {
-        roomId: room.roomId,
-        questionId: opened.questionId,
-        optionId: questions[index].correctOptionIds[0],
-        submissionId: randomUUID(),
-      });
-      const revealed = await new Promise((resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new Error('Expected real question reveal')),
-          20000,
-        );
-        host.once('question.revealed', (state) => {
-          clearTimeout(timer);
-          resolve(state);
-        });
-      });
-      assert.equal(revealed.phase, 'question_reveal');
-    }
+    await playQuestions(host, guest, room, questions);
     const state = await ack(host, 'state.sync', { roomId: room.roomId });
     const finished = await ack(host, 'host.finish', {
       roomId: room.roomId,

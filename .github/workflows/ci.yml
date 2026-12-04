@@ -109,6 +109,8 @@ jobs:
         run: pnpm exec jest --ci
       - name: Verify deployment safety checks
         run: pnpm run test:deployment
+      - name: Verify recovery safety checks
+        run: pnpm run test:recovery
 
   # ---------------------------------------------------------------------------
   # Integration tests: test/*.spec.ts (NOT *.e2e-spec.ts).
