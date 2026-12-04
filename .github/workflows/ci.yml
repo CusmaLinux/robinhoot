@@ -190,6 +190,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Apply migrations
         run: pnpm run db:migrate
+      - name: Build API for real-process restart verification
+        run: pnpm run build
+      - name: Verify live-state loss and durable history across restart
+        run: pnpm run test:session-restart
       - name: Run e2e suite
         run: pnpm exec jest --config ./test/jest-e2e.json --ci --runInBand --detectOpenHandles
 

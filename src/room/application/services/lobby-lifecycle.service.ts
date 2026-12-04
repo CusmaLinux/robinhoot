@@ -108,6 +108,11 @@ export class LobbyLifecycleService implements LobbyLifecyclePort {
     this.prune();
     const closed = this.closed.get(roomId);
     if (closed) throw new LobbyError('ROOM_CLOSED', closed.closure.reason);
+    if (!this.rooms.findById(roomId))
+      throw new LobbyError(
+        'SESSION_UNAVAILABLE',
+        'Live session is unavailable',
+      );
   }
   bind(roomId: string, ownerId: string, connectionId: string): string | null {
     this.owned(roomId, ownerId);

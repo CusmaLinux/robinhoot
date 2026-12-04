@@ -72,8 +72,9 @@ subscription learns the terminal outcome via a private failure acknowledgement:
 
 `session.restore`, `state.sync`, and `host.bind` report `ROOM_CLOSED` with the
 reason while the bounded tombstone exists. This error grants no restore or host
-authority. After tombstone eviction/expiry (or process restart), guest restoration
-returns `INVALID_CREDENTIAL`, and host binding returns `FORBIDDEN`. The released
+authority. After tombstone eviction/expiry (or process restart), restoration,
+synchronization, new answers and authenticated host binding return
+`SESSION_UNAVAILABLE`. See [session availability](session-availability.md). The released
 PIN returns `INVALID_PIN` unless it has since been allocated to another room;
 a PIN always addresses its current room, never an old identity.
 

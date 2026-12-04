@@ -196,7 +196,7 @@ describe('Separate UI HTTP and live integration', () => {
       ).toMatchObject({ ok: false, error: { code: 'UNAUTHORIZED' } });
       expect(
         await ack(client, 'state.sync', { roomId: randomUUID() }),
-      ).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+      ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
     },
   );
 

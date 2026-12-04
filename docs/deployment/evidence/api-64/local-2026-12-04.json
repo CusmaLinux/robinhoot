@@ -1,0 +1,74 @@
+{
+  "recordedAt": "2026-12-04T19:33:49.291271+00:00",
+  "baseCommit": "b5f5400c4b917922db7773de41c4f8f041f308f2",
+  "branch": "64-stale-session-recovery",
+  "scope": "isolated loopback API and PostgreSQL 16; no Render mutations, restart or deployment",
+  "database": {
+    "container": "robinhoot-api63-origin-verification",
+    "host": "127.0.0.1",
+    "port": 55465,
+    "name": "robinhoot_origin_test",
+    "dataRetained": true,
+    "stoppedAfterVerification": true
+  },
+  "verification": {
+    "unit": {
+      "passed": 256,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 181,
+      "failed": 0
+    },
+    "e2e": {
+      "passed": 161,
+      "failed": 0
+    },
+    "compiledProcessRestart": {
+      "passed": 1,
+      "failed": 0,
+      "durationMs": 22637.669078,
+      "newApiProcessAndPool": true,
+      "exactOwnerQuizReportHistory": true,
+      "foreignOwnerDenied": true,
+      "oldRestoreSyncNewAndRetriedAnswers": "SESSION_UNAVAILABLE",
+      "syntheticFixtureRetainedInTestDatabase": true
+    },
+    "build": "pass",
+    "testTypecheck": "pass",
+    "changedTypescriptEslint": "pass without warnings",
+    "changedCodeAndNewContractFormatting": "pass",
+    "fallow": {
+      "version": "3.53.0",
+      "baseRef": "b5f5400c4b917922db7773de41c4f8f041f308f2",
+      "verdict": "pass",
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 0,
+        "dead_code_inherited": 1,
+        "complexity_introduced": 0,
+        "complexity_inherited": 5,
+        "complexity_worsened": 0,
+        "duplication_introduced": 0,
+        "duplication_inherited": 1,
+        "styling_introduced": 0,
+        "styling_inherited": 0,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "suppressionOrConfigurationChanges": false
+    },
+    "strictPilotValidation": "pass",
+    "whitespaceAndNewDocumentLinks": "pass"
+  },
+  "fingerprintsSha256": {
+    "src/room/application/services/lobby-lifecycle.service.ts": "ae54eae157424e60b45018b6e5775e4bcda5dab780b7b9445ea613548737ffd7",
+    "src/room/infrastructure/adapters/in/lobby.gateway.ts": "53846e328d1b8f4180de24b50c244d9641a106e2e25cc31fb7b33f31fadd3db6",
+    "test/lobby.gateway.e2e-spec.ts": "d702e430e16593805722f549a0c97e40ade39e72f64597f20c3053a0b8315454",
+    "test/origin-integration.e2e-spec.ts": "7765a139a483462cac3070deeda63f9e36fd1adbe5e40fea9a6f9ea061c4ee3e",
+    "scripts/session-restart.test.mjs": "ab24e2ba9b5843e955fd6b6ab6b322cf43b89f1ea40b020978a523122dce4707",
+    "scripts/recovery/api.mjs": "0c092d527f3458e6250ee4fb9e04c1d80c02284f3e66d490044b7b5daacdd014",
+    "scripts/recovery/api-process.mjs": "be9aa2595d0427f6f126ea3b992ec8441be8866f5e87b368f6f2c38af8a27b65"
+  }
+}

@@ -173,6 +173,7 @@ export class LobbyGateway {
     @MessageBody() payload: unknown,
   ) {
     const input = answerInput(payload);
+    this.lifecycle.assertOpen(input.roomId);
     const bound = this.rooms.get(client);
     if (!bound || bound.role !== 'guest' || bound.roomId !== input.roomId)
       throw new LobbyError(
@@ -235,6 +236,7 @@ export class LobbyGateway {
   ) {
     this.limiter.check(client.id, client.handshake.address);
     const input = restoreInput(payload);
+    this.lifecycle.assertOpen(input.roomId);
     const bound = this.rooms.get(client);
     if (bound?.role === 'host')
       throw new LobbyError(
@@ -266,6 +268,7 @@ export class LobbyGateway {
     @MessageBody() payload: unknown,
   ) {
     const { roomId } = hostInput(payload);
+    this.lifecycle.assertOpen(roomId);
     const bound = this.rooms.get(client);
     if (!bound || bound.roomId !== roomId)
       throw new LobbyError('FORBIDDEN', 'Connection is not bound to this room');

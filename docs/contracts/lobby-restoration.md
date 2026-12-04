@@ -46,7 +46,7 @@ still permits restoration on a fresh connection; keep it private.
 
 PINs, nicknames, socket IDs, request IDs, and payload player IDs grant no restore
 authority. No account token is needed for guest restoration. Invalid or foreign
-credentials and unknown rooms return the same failure without roster data:
+credentials for an existing room return this failure without roster data:
 
 ```json
 {
@@ -63,7 +63,8 @@ return `INVALID_PAYLOAD`. UUIDs are normalized to lowercase. A recently closed r
 bounded closure tombstone exists; no credential can restore it. A bound actor switch returns
 `SESSION_ALREADY_BOUND`. Join and restore share the admission attempt limits.
 See [closure and host return](lobby-lifecycle.md) for closure reasons, credential cleanup, expiry, and host absence;
-process restart currently loses all rooms and makes old credentials invalid.
+process restart loses all live rooms. Missing rooms return `SESSION_UNAVAILABLE`
+for restoration, synchronization and new answers; see [session availability](session-availability.md).
 
 ## Bound state synchronization
 
@@ -78,7 +79,9 @@ if (synced.ok) applyState(synced.data);
 // {ok:true,data:{roomId,revision,phase:'lobby',roster}}
 ```
 
-An unbound connection, or one targeting another room, receives `FORBIDDEN`.
+For an existing room, an unbound connection or one targeting another room receives
+`FORBIDDEN`. A missing room receives `SESSION_UNAVAILABLE`, including on a new
+connection after restart. Neither failure subscribes the caller or returns a snapshot.
 A replaced guest receives `SESSION_REPLACED` and must stop using the old socket.
 A bound host's handshake `auth.token` is validated again, including expiry,
 account existence, token version, and ownership. Revoked host tokens return

@@ -181,6 +181,7 @@ cross-process ordering is provided.
 | --------------------- | ------------------------------------------------------------ |
 | `UNAUTHORIZED`        | Missing, invalid, expired, or revoked account token          |
 | `FORBIDDEN`           | Foreign owner, wrong room/role binding, or ineligible player |
+| `SESSION_UNAVAILABLE` | Room absent after restart or live/closure retention expiry |
 | `SESSION_REPLACED`    | Connection no longer controls the host or guest identity     |
 | `INVALID_PAYLOAD`     | Invalid UUID, revision, or unexpected field                  |
 | `EMPTY_LOBBY`         | No joined players                                            |

@@ -1,3 +1,4 @@
+import { LobbyError } from '../../domain/lobby';
 import { LobbyLifecycleService } from './lobby-lifecycle.service';
 import { InMemoryRoomStore } from '../../infrastructure/adapters/out/in-memory-room.store';
 import { LobbyService } from './lobby.service';
@@ -159,7 +160,7 @@ describe('Lobby admission', () => {
       }),
     ).toThrow('Room is closed');
   });
-  it('rejects an unknown room with the same credential failure', () => {
+  it('rejects an unknown room with explicit session unavailability', () => {
     const first = join();
     expect(() =>
       lobby.restore({
@@ -167,7 +168,9 @@ describe('Lobby admission', () => {
         credential: first.credential,
         connectionId: 'new',
       }),
-    ).toThrow('Invalid room credential');
+    ).toThrow(
+      new LobbyError('SESSION_UNAVAILABLE', 'Live session is unavailable'),
+    );
   });
   it('does not switch a bound connection to another guest identity', () => {
     const first = join();

@@ -123,3 +123,25 @@ a second hosted staging service is not required. #86 completed task 1.4. The
 earlier #63 deployment failure is historical; authenticated deployed integration remains its separate gate. No production deployment, fault injection, capacity
 certification or automatic issue closure is implied. The broader room/join/disconnect telemetry decision is not claimed
 implemented by the minimal process/database readiness signals.
+
+## Session availability reconciliation — issue #64 (2026-12-04)
+
+Missing live aggregates now return `SESSION_UNAVAILABLE` through restore, sync
+and answers, including fresh connections after restart and obsolete bound host
+connections. Exact validation and restore admission budgets apply first; then
+availability precedes actor-binding checks. Existing aggregates retain all
+credential/current-connection checks. A bounded closure keeps `ROOM_CLOSED`
+until its original five-minute retention/eviction; finished-room cleanup creates
+no closure. PIN lookup is only for new admission and never restores old UUIDs.
+No active-state persistence, new port, DI binding or database migration is added.
+
+[Contract](../../../docs/contracts/session-availability.md),
+[state/sequence diagrams](../../../docs/architecture/lobby-admission.md#missing-live-sessions-64)
+and [evidence](../../../docs/deployment/evidence/api-64/README.md) cover actual
+compiled-process restart with durable owner retrieval, forced local PIN reuse,
+real SQL write rejection/retry, and existing real-client disconnect, exact
+cutoff and expired-JWT/owner-return checks. Room clocks are controlled only for
+long expiry boundaries; authentication and TCP remain real. Faults are isolated
+to local staging, with no Render restart, provider change, production database
+use or second hosted staging prerequisite. This records API failure behavior;
+#65–66 retain capacity and final handoff, and the full pilot stays active.

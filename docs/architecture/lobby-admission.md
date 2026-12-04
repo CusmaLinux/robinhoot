@@ -237,3 +237,50 @@ Configuration stays at the transport/composition boundary; domain objects,
 application ports and Symbol DI bindings do not change. See the
 [origin contract](../contracts/separate-ui-origins.md) for configuration,
 transport errors and deployment evidence limits.
+
+## Missing live sessions (#64)
+
+`LobbyLifecyclePort.assertOpen` settles deadlines, checks the bounded closure,
+then checks `RoomStorePort.findById`. A retained closure keeps `ROOM_CLOSED`;
+a missing aggregate produces `SESSION_UNAVAILABLE`. Lobby restoration and live
+answer use cases share this check. The gateway also checks availability for sync
+and answers after exact payload validation and before connection binding, so new
+sockets after restart get the explicit missing-room outcome. For an existing
+room all current authority checks remain mandatory. Symbol DI and adapter
+boundaries are unchanged; no persistence is added to live rooms.
+
+```mermaid
+sequenceDiagram
+  participant Client
+  participant Gateway
+  participant Lifecycle
+  participant Memory as RoomStorePort
+  participant SQL as Owned quiz/report HTTP API
+  Client->>Gateway: restore / sync / answer with old room UUID
+  Gateway->>Lifecycle: assertOpen (restore via LobbyService)
+  Lifecycle->>Lifecycle: Settle deadlines and prune closures
+  Lifecycle->>Memory: Find requested room UUID
+  alt Retained closure
+    Lifecycle-->>Client: ROOM_CLOSED with reason
+  else Aggregate absent
+    Lifecycle-->>Client: SESSION_UNAVAILABLE, no snapshot or mutation
+  else Aggregate exists
+    Gateway->>Gateway: Check current authority before snapshot or answer
+  end
+  Client->>SQL: Account-authenticated GET quiz / reports after restart
+  SQL-->>Client: Stored owned content
+```
+
+```mermaid
+stateDiagram-v2
+  Live --> ClosureRetained: Cancel, lobby expiry or host timeout
+  ClosureRetained --> Unavailable: Five minutes or bounded eviction
+  Live --> FinishedRetained: Report commit
+  FinishedRetained --> Unavailable: Ten minutes
+  Live --> Unavailable: Backend restart
+  FinishedRetained --> Unavailable: Backend restart
+  ClosureRetained --> Unavailable: Backend restart
+  Unavailable --> Unavailable: Old UUID / credential rejected even after PIN reuse
+```
+
+See [contract and error precedence](../contracts/session-availability.md).

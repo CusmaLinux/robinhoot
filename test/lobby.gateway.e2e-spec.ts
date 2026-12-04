@@ -1,3 +1,4 @@
+import { ROOM_STORE_PORT } from '../src/room/application/ports/out/room-store.port';
 import { createServer } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { join as joinPath } from 'node:path';
@@ -10,7 +11,7 @@ import type { LobbyRuntimePort } from '../src/room/application/ports/out/lobby-r
 
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Kysely } from 'kysely';
+import { Kysely, sql } from 'kysely';
 import { Server } from 'http';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
@@ -250,6 +251,146 @@ describe('Lobby Socket.IO transport', () => {
     if (app) await destroyTestApp(app, db);
   });
 
+  it('returns SESSION_UNAVAILABLE when a fresh socket syncs a missing room', async () => {
+    const guest = await connect();
+    expect(await ack(guest, 'state.sync', { roomId: randomUUID() })).toEqual({
+      ok: false,
+      error: {
+        code: 'SESSION_UNAVAILABLE',
+        message: 'Live session is unavailable',
+      },
+    });
+  });
+
+  it('returns SESSION_UNAVAILABLE for a new answer from a fresh socket to a missing room', async () => {
+    expect(
+      await ack(await connect(), 'answer.submit', {
+        roomId: randomUUID(),
+        questionId: randomUUID(),
+        optionId: randomUUID(),
+        submissionId: randomUUID(),
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
+  });
+
+  it('never rebinds old credentials or stale mutations when a released PIN is reused', async () => {
+    const { host, guest, admitted, input } = await openForGuest();
+    const old = room;
+    await ack(host, 'host.cancel', {
+      roomId: old.roomId,
+      commandId: randomUUID(),
+    });
+    runtime.advance(300_000); // Forget the bounded closure tombstone.
+    const store = app.get<{ generatePin(): string }>(ROOM_STORE_PORT);
+    jest.spyOn(store, 'generatePin').mockReturnValue(old.pin);
+    room = await createRoom(token);
+    expect(room.pin).toBe(old.pin);
+    expect(room.roomId).not.toBe(old.roomId);
+    const nextHost = await connectHost();
+    const before = await ack(nextHost, 'state.sync', { roomId: room.roomId });
+    for (const actor of [guest, host, await connect()]) {
+      expect(
+        await ack(actor, 'session.restore', {
+          roomId: old.roomId,
+          credential: admitted.credential,
+        }),
+      ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
+      expect(
+        await ack(actor, 'state.sync', { roomId: old.roomId }),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'SESSION_UNAVAILABLE' },
+      });
+      expect(await ack(actor, 'answer.submit', input)).toMatchObject({
+        ok: false,
+        error: { code: 'SESSION_UNAVAILABLE' },
+      });
+    }
+    const returning = await connect();
+    expect(
+      await ack(returning, 'session.restore', {
+        roomId: old.roomId,
+        credential: admitted.credential,
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
+    expect(
+      await ack(returning, 'session.restore', {
+        roomId: room.roomId,
+        credential: admitted.credential,
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'INVALID_CREDENTIAL' } });
+    expect(
+      await ack(returning, 'state.sync', { roomId: room.roomId }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'FORBIDDEN' },
+    });
+    expect(await ack(nextHost, 'state.sync', { roomId: room.roomId })).toEqual(
+      before,
+    );
+    expect(await join(returning, 'Fresh admission')).toMatchObject({
+      ok: true,
+      data: {
+        roomId: room.roomId,
+        state: { roster: [{ nickname: 'Fresh admission' }] },
+      },
+    });
+  });
+
+  it.each(['LOBBY_EXPIRED', 'HOST_TIMEOUT'])(
+    'returns SESSION_UNAVAILABLE after the %s closure tombstone expires',
+    async (reason) => {
+      const host = await connectHost();
+      const guest = await connect();
+      const admitted = admission(await join(guest, 'Alice'));
+      if (reason === 'HOST_TIMEOUT') await disconnectClient(host);
+      runtime.advance(reason === 'HOST_TIMEOUT' ? 120_000 : 1_800_000);
+      expect(
+        await ack(guest, 'state.sync', { roomId: room.roomId }),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'ROOM_CLOSED', message: reason },
+      });
+      runtime.advance(300_000);
+      const answer = {
+        roomId: room.roomId,
+        questionId: randomUUID(),
+        optionId: randomUUID(),
+        submissionId: randomUUID(),
+      };
+      for (const [event, payload] of [
+        [
+          'session.restore',
+          { roomId: room.roomId, credential: admitted.credential },
+        ],
+        ['state.sync', { roomId: room.roomId }],
+        ['answer.submit', answer],
+      ] as const) {
+        expect(await ack(guest, event, payload)).toMatchObject({
+          ok: false,
+          error: { code: 'SESSION_UNAVAILABLE' },
+        });
+      }
+    },
+  );
+
+  it('still forbids cross-room sync and answers while both rooms exist', async () => {
+    const { guest, input } = await openForGuest();
+    const other = await createRoom(await loginAccount());
+    expect(
+      await ack(guest, 'state.sync', { roomId: other.roomId }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'FORBIDDEN' },
+    });
+    expect(
+      await ack(guest, 'answer.submit', { ...input, roomId: other.roomId }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'FORBIDDEN' },
+    });
+  });
+
   async function openForGuest() {
     const host = await connectHost();
     const guest = await connect();
@@ -433,7 +574,7 @@ describe('Lobby Socket.IO transport', () => {
         roomId: old.roomId,
         credential: admitted.credential,
       }),
-    ).toMatchObject({ ok: false, error: { code: 'INVALID_CREDENTIAL' } });
+    ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
     expect(await ack(nextHost, 'state.sync', { roomId: next.roomId })).toEqual(
       nextStateBefore,
     );
@@ -456,6 +597,59 @@ describe('Lobby Socket.IO transport', () => {
       .expect(200);
     expect(report.body).toEqual(finished.data.report);
     expect(foreignEvents).toEqual([]);
+  });
+
+  it('recovers finalization after PostgreSQL rejects a real report write', async () => {
+    const { host, guest, command } = await finalReveal();
+    const events: FinishedGame[] = [];
+    guest.on('game.finished', (state: FinishedGame) => events.push(state));
+    // Transaction-local fault: rollback in afterEach also removes this constraint.
+    await sql`alter table reports add constraint api64_reject_report check (false) not valid`.execute(
+      db,
+    );
+    expect(await ack(host, 'host.finish', command)).toEqual({
+      ok: false,
+      error: {
+        code: 'REPORT_SAVE_FAILED',
+        message:
+          'Report storage unavailable; retry host.finish with the same command',
+        retryable: true,
+      },
+    });
+    expect(
+      await ack(guest, 'state.sync', { roomId: room.roomId }),
+    ).toMatchObject({
+      ok: true,
+      data: {
+        phase: 'question_reveal',
+        revision: command.expectedRevision,
+        score: 1000,
+      },
+    });
+    expect(events).toEqual([]);
+    await request(server)
+      .get(`/reports/${room.roomId}`)
+      .auth(token, { type: 'bearer' })
+      .expect(404);
+    await sql`alter table reports drop constraint api64_reject_report`.execute(
+      db,
+    );
+    const finished = await ack<FinishedGame>(host, 'host.finish', command);
+    expect(finished).toMatchObject({
+      ok: true,
+      data: { phase: 'finished', report: { standings: [{ total: 1000 }] } },
+    });
+    expect(await ack(host, 'host.finish', command)).toEqual(finished);
+    if (!finished.ok) throw new Error(finished.error.code);
+    expect(
+      (
+        await request(server)
+          .get('/reports')
+          .auth(token, { type: 'bearer' })
+          .expect(200)
+      ).body,
+    ).toEqual([finished.data.report]);
+    expect(events).toEqual([finished.data]);
   });
 
   it('returns a retryable save error at reveal and completes after storage recovers', async () => {
@@ -1095,7 +1289,7 @@ describe('Lobby Socket.IO transport', () => {
         roomId: room.roomId,
         credential: admitted.credential,
       }),
-    ).toMatchObject({ ok: false, error: { code: 'INVALID_CREDENTIAL' } });
+    ).toMatchObject({ ok: false, error: { code: 'SESSION_UNAVAILABLE' } });
     await denyHistoricalCredential(admitted.credential);
     expect(
       (
@@ -1856,9 +2050,9 @@ describe('Lobby Socket.IO transport', () => {
       'INVALID_PAYLOAD',
     ],
     [
-      'a foreign room',
+      'a missing room',
       (input: Record<string, string>) => ({ ...input, roomId: randomUUID() }),
-      'FORBIDDEN',
+      'SESSION_UNAVAILABLE',
     ],
     [
       'an old question',
