@@ -18,8 +18,8 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 ## 3. Measure API capacity and deliver the integration handoff
 
-- [ ] 3.1 Prepare and run real Socket.IO-client classroom workloads for one room of thirty and the provisional three-room/thirty-each target; verify expected acknowledgements, exact scoring, deadline rejection, room isolation, and record p95 acknowledgement latency/resource use.
-- [ ] 3.2 Resolve any workload failures within this change's scope, rerun affected checks, and document only the supported measured envelope; verify the documented limit matches the pilot's agreed simultaneous classroom demand.
+- [x] 3.1 Prepare and run real Socket.IO-client classroom workloads for one room of thirty and the provisional three-room/thirty-each target; verify expected acknowledgements, exact scoring, deadline rejection, room isolation, and record p95 acknowledgement latency/resource use.
+- [x] 3.2 Resolve any workload failures within this change's scope, rerun affected checks, and document only the supported measured envelope; verify the documented limit matches the pilot's agreed simultaneous classroom demand.
 - [ ] 3.3 Deliver API operator/integration notes with workload limits, retention, restart limitations, and contract examples; verify an API host/thirty-guest mixed-game rehearsal including reconnect and report retrieval, and record UI/product rehearsal as external follow-up.
 - [ ] 3.4 Assemble API release evidence for the build, relevant suites on a dedicated test database, origin/contract checks, workload, and backup/restore; verify each API acceptance checkpoint has actual evidence and no UI completion claim.
 
@@ -119,3 +119,26 @@ local results do not measure the deployed Render service and the earlier #63
 synthetic authorization does not cover shared-service load. Obtain bounded
 workload approval and record that deployed gate before closing #65. Tasks
 3.3–3.4 / #66 and full pilot archival remain separate.
+
+## Issue #65 authorized deployed evidence — 2026-12-04
+
+The maintainer explicitly authorized the bounded Render workload after local
+preparation. [Actual deployed evidence](../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
+passes correctness/isolation for one room of thirty and three rooms of thirty at
+v0.1.2/revision `3593ca1b6d7364a849bd78d441b177092783e3a2`. One room's answer
+p95 is 148.06 ms and admission p95 417.41 ms; every event group's p95 meets the
+provisional 500 ms comparison. Three rooms' answer p95 is 253.39 ms but admission
+p95 is 504.74 ms, exceeding that target. Record this experiment without promising
+three-classroom capacity. The supported measured pilot envelope stays one
+simultaneous classroom of thirty, matching agreed demand. No unexpected errors
+occurred and no repeat was made to select a better result.
+
+Tasks 3.1–3.2 now have actual deployed workload evidence and measured limits.
+Client resource use is recorded; Render/Neon CPU/memory are unavailable from the
+public API and explicitly unmeasured. Local backend telemetry is not substituted.
+#43 can reference 93 observed useful connections but is not automatically closed.
+Four synthetic accounts/quizzes/reports remain identified; no credentials were
+reused, no records deleted and no deployment, fault injection, SQL access or
+provider configuration performed. Tasks 3.3–3.4 / #66 and full pilot archival
+remain separate. Earlier pending-authorization notes above are historical and
+are superseded only for this completed bounded run.

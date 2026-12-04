@@ -1,0 +1,280 @@
+{
+  "startedAt": "2026-12-04T20:58:00.192Z",
+  "timezone": "America/Bogota",
+  "target": "https://robinhootatsha256.onrender.com",
+  "expectedRevision": "3593ca1b6d7364a849bd78d441b177092783e3a2",
+  "authorization": "User explicitly authorized one 30-player room followed by three provisional 30-player rooms in this chat; no deployment, fault injection or cleanup",
+  "environment": {
+    "node": "v24.22.1",
+    "transport": "direct WSS, exact production UI Origin",
+    "apiInstances": "one Render Free instance (maintainer confirmed)",
+    "database": "Neon, accessed only through API",
+    "backendResources": "Not observable through public API; no provider credentials used"
+  },
+  "provisionalP95TargetMs": 500,
+  "scenarios": [
+    {
+      "roomCount": 1,
+      "playersPerRoom": 30,
+      "peakConnectedSockets": 31,
+      "admissionWaitMs": 0,
+      "elapsedMs": 29606.11696,
+      "outcome": "pass",
+      "reports": 1,
+      "latency": {
+        "host.bind": {
+          "count": 1,
+          "p95Ms": 143.32365300000038,
+          "maxMs": 143.32365300000038,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "lobby.join": {
+          "count": 30,
+          "p95Ms": 417.4064819999994,
+          "maxMs": 467.620269,
+          "outcomes": {
+            "accepted": 30
+          }
+        },
+        "state.sync": {
+          "count": 127,
+          "p95Ms": 232.71551999999792,
+          "maxMs": 419.18705399999817,
+          "outcomes": {
+            "accepted": 127
+          }
+        },
+        "host.start": {
+          "count": 1,
+          "p95Ms": 142.79212000000007,
+          "maxMs": 142.79212000000007,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "answer.submit": {
+          "count": 105,
+          "p95Ms": 148.05649099999937,
+          "maxMs": 174.79483299999993,
+          "outcomes": {
+            "accepted": 102,
+            "ALREADY_ANSWERED": 2,
+            "LATE_ANSWER": 1
+          }
+        },
+        "host.next": {
+          "count": 1,
+          "p95Ms": 143.42726499999844,
+          "maxMs": 143.42726499999844,
+          "outcomes": {
+            "accepted": 1
+          }
+        },
+        "host.finish": {
+          "count": 2,
+          "p95Ms": 316.47386800000095,
+          "maxMs": 316.47386800000095,
+          "outcomes": {
+            "accepted": 2
+          }
+        }
+      },
+      "provisionalTargetMet": true,
+      "resources": {
+        "backendMeasured": false,
+        "apiCpuMs": null,
+        "apiPeakRssKiB": null,
+        "clientCpuMs": 632.565,
+        "clientPeakRssKiB": 109744,
+        "method": "Client CPU and lifetime peak RSS only. Render/Neon CPU and memory not exposed by public API; not measured."
+      },
+      "observedBroadcasts": 650,
+      "checks": [
+        "30-player rosters",
+        "mixed 10-second questions",
+        "30 concurrent first-round submissions/room; 20 second-round submissions",
+        "exact 2000/1000/0 totals and ranks 1/11/21",
+        "private receipts and accepted retries",
+        "ALREADY_ANSWERED and LATE_ANSWER",
+        "all observed broadcasts room-local",
+        "owned exact SQL reports and history"
+      ]
+    },
+    {
+      "roomCount": 3,
+      "playersPerRoom": 30,
+      "peakConnectedSockets": 93,
+      "admissionWaitMs": 61000,
+      "elapsedMs": 103699.863056,
+      "outcome": "pass",
+      "reports": 3,
+      "latency": {
+        "host.bind": {
+          "count": 3,
+          "p95Ms": 178.6214830000099,
+          "maxMs": 178.6214830000099,
+          "outcomes": {
+            "accepted": 3
+          }
+        },
+        "lobby.join": {
+          "count": 90,
+          "p95Ms": 504.7435420000038,
+          "maxMs": 608.7114050000018,
+          "outcomes": {
+            "accepted": 90
+          }
+        },
+        "state.sync": {
+          "count": 384,
+          "p95Ms": 248.86272199999075,
+          "maxMs": 315.4758349999902,
+          "outcomes": {
+            "accepted": 378,
+            "FORBIDDEN": 6
+          }
+        },
+        "host.start": {
+          "count": 3,
+          "p95Ms": 143.38447199999064,
+          "maxMs": 143.38447199999064,
+          "outcomes": {
+            "accepted": 3
+          }
+        },
+        "answer.submit": {
+          "count": 321,
+          "p95Ms": 253.3882339999982,
+          "maxMs": 257.2676250000077,
+          "outcomes": {
+            "FORBIDDEN": 6,
+            "accepted": 306,
+            "ALREADY_ANSWERED": 6,
+            "LATE_ANSWER": 3
+          }
+        },
+        "host.next": {
+          "count": 3,
+          "p95Ms": 143.83401599999343,
+          "maxMs": 143.83401599999343,
+          "outcomes": {
+            "accepted": 3
+          }
+        },
+        "host.finish": {
+          "count": 6,
+          "p95Ms": 230.9929279999924,
+          "maxMs": 230.9929279999924,
+          "outcomes": {
+            "accepted": 6
+          }
+        }
+      },
+      "provisionalTargetMet": false,
+      "resources": {
+        "backendMeasured": false,
+        "apiCpuMs": null,
+        "apiPeakRssKiB": null,
+        "clientCpuMs": 1203.632,
+        "clientPeakRssKiB": 126028,
+        "method": "Client CPU and lifetime peak RSS only. Render/Neon CPU and memory not exposed by public API; not measured."
+      },
+      "observedBroadcasts": 1950,
+      "checks": [
+        "30-player rosters",
+        "mixed 10-second questions",
+        "30 concurrent first-round submissions/room; 20 second-round submissions",
+        "exact 2000/1000/0 totals and ranks 1/11/21",
+        "private receipts and accepted retries",
+        "ALREADY_ANSWERED and LATE_ANSWER",
+        "cross-room sync/answer forbidden; foreign report reads 404",
+        "all observed broadcasts room-local",
+        "owned exact SQL reports and history"
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "email": "classroom-0b69de14-8c68-48e0-8e72-a9e385927bb8@example.invalid",
+      "quizId": "2712ace9-95df-4aec-bc7d-f30d6f04e752",
+      "roomId": "16e09eb4-d3de-41ba-9fa4-2238610439f0"
+    },
+    {
+      "email": "classroom-e9d25c63-7943-46f9-8546-bdc2ff667e04@example.invalid",
+      "quizId": "3ac5968a-20a6-477f-8159-f2cf9f41c753",
+      "roomId": "a402e218-6bb0-4014-82b7-befe9b7e601c"
+    },
+    {
+      "email": "classroom-a9202945-13f7-440e-b1a3-dff6e9e7a80b@example.invalid",
+      "quizId": "af77425c-7f19-404c-acb4-3ce8978cafd6",
+      "roomId": "122f1743-7efa-46d8-8ba0-555949aaad08"
+    },
+    {
+      "email": "classroom-94161258-c6cd-4e89-8893-4f60f4b35c2d@example.invalid",
+      "quizId": "194a79c4-4c5b-41b7-88ed-06907f3b5395",
+      "roomId": "9d1f867a-b0dd-4cbf-938b-598cd61fc97d"
+    }
+  ],
+  "before": {
+    "status": "ok",
+    "revision": "3593ca1b6d7364a849bd78d441b177092783e3a2"
+  },
+  "after": {
+    "status": "ok",
+    "revision": "3593ca1b6d7364a849bd78d441b177092783e3a2"
+  },
+  "outcome": "pass",
+  "finishedAt": "2026-12-04T21:00:15.408Z",
+  "runnerBaseCommit": "5385119e8c8bfbaf390321ed1707e60fc452deb4",
+  "fingerprintsSha256": {
+    "scripts/classroom-local.mjs": "2eb07853dfd78a4420a5b444326d1ebf1718e56f58d6b10becb1a8a491f60355",
+    "scripts/classroom-render.mjs": "d31410a51384f050b9b6c1484929d87c0d2c6c9ec5e6ef8001688a3fa36ab57c",
+    "scripts/classroom-scenario.mjs": "7a236499d3ea8aaeff9436b5fcbea86d880d4707271cb59b84e256706ccf4c86",
+    "scripts/classroom-workload.mjs": "effe1d6ff1bebb09fa917270e1991aae47b970d7d1021e145e139f7d732a9fd8",
+    "scripts/classroom-workload.test.mjs": "f82b608477a17cdfc826bea248f7598d0c1055f170844af4f9537d7edb8c59ac"
+  },
+  "interpretation": {
+    "agreedDemand": "one classroom of 30 players",
+    "supportedMeasuredEnvelope": "one 30-player classroom in this bounded run; all per-event p95 below provisional 500 ms",
+    "provisionalThreeRooms": "functional and isolation checks pass; join p95 504.74 ms exceeds provisional 500 ms target; not a promised capacity envelope",
+    "backendResourceMetrics": "not observed; no Render or Neon provider credentials used",
+    "browserOrSoakCertification": false,
+    "repeatRemoteRun": false
+  },
+  "verification": {
+    "localSharedCore": "one and three rooms pass",
+    "localHostedAdapter": "one room passes with explicit Origin, paced-admission callback and null backend telemetry",
+    "safetyAndMeasurementTests": {
+      "passed": 4,
+      "failed": 0
+    },
+    "unit": {
+      "passed": 256,
+      "failed": 0
+    },
+    "build": "pass",
+    "applicationAndTestTypecheck": "pass",
+    "fallow": {
+      "version": "3.53.0",
+      "verdict": "warn",
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 0,
+        "dead_code_inherited": 1,
+        "complexity_introduced": 2,
+        "complexity_inherited": 4,
+        "complexity_worsened": 0,
+        "duplication_introduced": 0,
+        "duplication_inherited": 1,
+        "styling_introduced": 0,
+        "styling_inherited": 0,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "note": "Two advisory complexity findings in shared workload functions; no error findings or suppressions"
+    }
+  }
+}

@@ -72,3 +72,10 @@ export function verifyBroadcasts(ctx) {
     assert.equal(observed.filter((e) => e.event === 'game.finished').length, 1);
   }
 }
+
+export function validateRenderWorkload(env) {
+  assert.equal(env.CLASSROOM_TARGET, 'https://robinhootatsha256.onrender.com');
+  assert.equal(env.CLASSROOM_AUTHORIZED, 'one-30-then-three-30');
+  assert.match(env.EXPECTED_REVISION ?? '', /^[a-f0-9]{40}$/);
+  return { base: env.CLASSROOM_TARGET, revision: env.EXPECTED_REVISION };
+}

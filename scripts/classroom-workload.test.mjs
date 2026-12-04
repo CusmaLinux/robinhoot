@@ -50,3 +50,20 @@ test('broadcast verification fails on a foreign room instead of reporting isolat
     /Foreign lobby.roster/,
   );
 });
+
+test('hosted workload requires the exact approved Render origin and revision', async () => {
+  const { validateRenderWorkload } = await import('./classroom-workload.mjs');
+  const config = {
+    CLASSROOM_TARGET: 'https://robinhootatsha256.onrender.com',
+    EXPECTED_REVISION: 'a'.repeat(40),
+    CLASSROOM_AUTHORIZED: 'one-30-then-three-30',
+  };
+  assert.doesNotThrow(() => validateRenderWorkload(config));
+  for (const env of [
+    {},
+    { ...config, CLASSROOM_TARGET: 'https://other.example' },
+    { ...config, EXPECTED_REVISION: '' },
+    { ...config, CLASSROOM_AUTHORIZED: '' },
+  ])
+    assert.throws(() => validateRenderWorkload(env));
+});

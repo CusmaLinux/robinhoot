@@ -164,3 +164,26 @@ Latency/resource measurements are local only, not a Render Free/Neon capacity
 promise or 500 ms SLA. Shared-service load needs its own bounded authorization;
 tasks 3.1–3.2 remain open until the deployed gate is verified. No production
 behavior, admission limit, migration, deployment or cleanup is changed.
+
+## Issue #65 authorized deployed evidence — 2026-12-04
+
+The maintainer explicitly authorized the bounded Render workload after local
+preparation. [Actual deployed evidence](../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
+passes correctness/isolation for one room of thirty and three rooms of thirty at
+v0.1.2/revision `3593ca1b6d7364a849bd78d441b177092783e3a2`. One room's answer
+p95 is 148.06 ms and admission p95 417.41 ms; every event group's p95 meets the
+provisional 500 ms comparison. Three rooms' answer p95 is 253.39 ms but admission
+p95 is 504.74 ms, exceeding that target. Record this experiment without promising
+three-classroom capacity. The supported measured pilot envelope stays one
+simultaneous classroom of thirty, matching agreed demand. No unexpected errors
+occurred and no repeat was made to select a better result.
+
+Tasks 3.1–3.2 now have actual deployed workload evidence and measured limits.
+Client resource use is recorded; Render/Neon CPU/memory are unavailable from the
+public API and explicitly unmeasured. Local backend telemetry is not substituted.
+#43 can reference 93 observed useful connections but is not automatically closed.
+Four synthetic accounts/quizzes/reports remain identified; no credentials were
+reused, no records deleted and no deployment, fault injection, SQL access or
+provider configuration performed. Tasks 3.3–3.4 / #66 and full pilot archival
+remain separate. Earlier pending-authorization notes above are historical and
+are superseded only for this completed bounded run.

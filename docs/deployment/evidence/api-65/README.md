@@ -3,11 +3,11 @@
 Date: **2026-12-04 America/Bogota**. Base: `5313f7735d918728973471e955734a4a20ee4258`
 (merged #89). Branch: `65-classroom-capacity`.
 Issue [#65](https://github.com/CusmaLinux/robinhoot/issues/65) covers pilot tasks
-3.1–3.2. **Deployed acceptance remains pending.** No shared-service workload,
-release, restart, provider change, production SQL test or data deletion was run.
-The earlier #63 authorization covered its completed bounded integration run;
-it does not authorize this workload. Tasks 3.3–3.4 remain #66. Do not archive the
-full pilot or infer Render capacity from these local results.
+3.1–3.2. After explicit authorization in this chat, the bounded deployed workload
+completed on Render at revision `3593ca1b6d7364a849bd78d441b177092783e3a2`
+(v0.1.2). No release, restart, provider change, direct production SQL test or data
+deletion was run. Tasks 3.3–3.4 remain #66. Do not archive the full pilot or infer
+broader capacity from this single bounded run.
 
 ## Workload and measured envelope
 
@@ -173,19 +173,83 @@ preserved. CI repeats this local workload on its disposable PostgreSQL service,
 uploads the sanitized measurements, and does not assert that CI timing meets a
 hosted-service SLA.
 
-## Remaining deployed gate
+## Authorized Render workload — 2026-12-04
 
-Before running on `https://robinhootatsha256.onrender.com`, obtain narrow approval
-for the bounded writes/load and an appropriate quiet window. Proposed maximum:
-one 30-guest room then three provisional 30-guest rooms, at most 93 simultaneous
-sockets, two ten-second questions per room, four new synthetic accounts/quizzes/
-reports, paced admission and no unattended retries. Retain identified fixtures;
-no production credential reuse or automatic cleanup. Stop on unexpected errors.
-No deployment or outage injection is part of that workload. Record the actual
-served revision, date, resources available to observe and healthy-network p95;
-provider resource gaps must remain explicit. An approved remote runner and
-provider observations still need preparation before executing that gate.
+The maintainer explicitly authorized this workload after reviewing its bounded
+consequences in this chat. That authorization is separate from #63's earlier
+integration run. [Deployed measurements](render-2026-12-04.json) record the exact
+revision before/after, outcomes, client resources, source fingerprints and four
+retained synthetic fixture identities. Execution ran **15:58:00–16:00:15
+America/Bogota** against `https://robinhootatsha256.onrender.com`, with the exact
+production UI Origin `https://robinhoot-ui.pages.dev`, HTTPS/WSS and fresh
+in-memory synthetic credentials. No existing production account or database
+credential was used.
 
-Until that approval and evidence exist, the demonstrated envelope is local only.
-Tasks 3.1–3.2 remain unchecked and #65 must not be automatically closed by this
-preparation PR. The supported Render classroom envelope remains unmeasured.
+| Scenario       | Sockets |          Answer ack p95 |          Admission ack p95 | Correctness/isolation |
+| -------------- | ------: | ----------------------: | -------------------------: | --------------------- |
+| 1 × 30 players |      31 | 148.06 ms (105 samples) |     417.41 ms (30 samples) | Pass                  |
+| 3 × 30 players |      93 | 253.39 ms (321 samples) | **504.74 ms** (90 samples) | Pass                  |
+
+One classroom meets the provisional 500 ms p95 comparison for every measured
+event group in this run. Three rooms pass all functionality and isolation
+checks, but their admission p95 exceeds that target by 4.74 ms; maximum admission
+acknowledgement was 608.71 ms. This result is retained without rounding it into a
+pass, repeating the load to seek a better percentile, weakening admission limits
+or optimizing without evidence of a defect. All 120 joins succeeded; the only
+errors were the expected late/duplicate/foreign-room cases. There were no
+unexpected acknowledgement timeouts. Client and network contributions are part
+of these observed send-to-ack durations and cannot be assigned to server CPU.
+
+**Supported measured pilot envelope: one simultaneous classroom of thirty.**
+The three-room result is a provisional functional/isolation experiment, not a
+promised healthy-network latency envelope. A single run is not an SLA, saturation
+limit, device/browser certification, or evidence that three classrooms are the
+actual demand. #43's fifty-connection goal remains separately tracked: 93 live
+connections and useful commands were observed, without automatically closing its
+implementation/research checklist.
+
+The hosted run shares one admission budget across both scenarios: first thirty
+plus the first room's thirty consume sixty; before the following cohort it waits
+61 seconds, then admits the final sixty across two rooms. The deliberate 61st
+throttle probe belongs to the local test only. Each scenario closes all its own
+sockets in `finally`; the measured peak is 93 including hosts. Both scenarios use
+real ten-second questions; 30 answers per room are sent concurrently in round
+one. Every observed broadcast and each synchronized private receipt/report is
+validated. Exact T−1/T/T+1 remains isolated E2E evidence; no hosted clock or fault
+injection was performed. Readiness remained healthy at the same served revision
+before and after the workload.
+
+Resource evidence is deliberately limited: the client used 0.63 s / 1.20 s CPU
+and 107.2 / 123.1 MiB lifetime peak RSS in the one-/three-room scenarios. **Render
+and Neon CPU/memory were not observable through the public API and remain
+unmeasured.** No provider account access, metrics installation or inferred backend
+resource usage is claimed. The local API CPU/RSS values above must not be used as
+Render measurements. New runtime extraction/adapters were rehearsed against the
+isolated local API before this one hosted execution. The older local JSON hashes
+identify the pre-extraction runner; the hosted JSON hashes identify the exact
+shared runner executed remotely.
+
+Four synthetic accounts, four quizzes and four completed reports remain by the
+authorized retention decision. Their emails/quiz IDs/room IDs are recorded for
+future identified cleanup; secrets and guest credentials are not retained. No
+cleanup is authorized or performed. Live finished-room state expires naturally
+under the existing policy; SQL reports persist. The local PostgreSQL container
+was stopped after rehearsal with its data preserved.
+
+To reproduce a _new_ hosted run, obtain its own bounded authorization and reserve
+a new output path. The runner validates the exact approved Render target,
+revision and explicit workload opt-in, checks readiness/revision between
+scenarios, stops on unexpected errors, and never repeats the workload
+automatically. It does not access SQL or expose resource endpoints. Example:
+
+```sh
+CLASSROOM_TARGET=https://robinhootatsha256.onrender.com \
+EXPECTED_REVISION=3593ca1b6d7364a849bd78d441b177092783e3a2 \
+CLASSROOM_AUTHORIZED=one-30-then-three-30 \
+pnpm run verify:classroom:render /tmp/classroom-render-unique.json
+```
+
+The output and incremental `.fixtures.jsonl` manifest are created exclusively
+before any API writes. Keep both if interrupted. The opt-in is a configuration
+guard, not a replacement for authorization. Further measurements, deletion,
+deployment and provider changes are outside this completed run.
