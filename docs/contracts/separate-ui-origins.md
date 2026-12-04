@@ -108,31 +108,28 @@ player's acceptedAnswer. The old socket loses authority. State revisions describ
 current room state; receipt revisions describe original acceptance. Never publish
 guest credentials or JWTs in roster events, URLs or evidence.
 
-## Evidence and deployment gate
+## Executable verification
 
-[Evidence](../deployment/evidence/api-63/README.md) separates local tests from the
-historical deployed failure. The new end-to-end suite performs HTTP authentication,
-quiz/room creation, host/guest events, acceptance and restoration using each of
-polling-only, direct WebSocket and polling with a verified WebSocket upgrade.
-It also tests exact-origin preflight, blocked previews/null, rejected Socket.IO
-clients, and authorization with/without Origin. These are Node clients with
-explicit Origin headers, not a browser/device rehearsal.
+[Evidence](../deployment/evidence/api-63/README.md) separates local suites,
+the historical failure before #84, and current passing deployed checks. The
+local e2e suite verifies explicit Origin headers, exact preflight, blocked
+previews/null, rejected Socket.IO clients, authorization with/without Origin,
+and complete HTTP/live flows over all three transports. The new executable
+runs that authenticated deployed sequence reproducibly and is exercised against
+the local real API in CI. These are Node clients, not browser/device acceptance.
 
-After an approved API release and exact production setting, run:
+For credential-free readiness, preflight, polling and raw HTTPS upgrade checks:
 
 ```sh
-node scripts/verify-ui-origin.mjs /tmp/api63-after.json
+node scripts/verify-ui-origin.mjs /tmp/api63-transport-new.json
 ```
 
-The script performs only readiness, OPTIONS, Engine.IO polling and raw HTTPS
-upgrade checks, closes upgrades immediately and retains no session IDs/tokens.
-It exits nonzero if the transport policy differs from this contract. Passing
-that probe alone cannot close #63: authenticated deployed HTTP/live evidence in
-an authorized dedicated test environment is still needed. Do not create rehearsal
-accounts or residual rooms in a shared service without approval. API #62 remains
-open for its operational/predecessor prerequisites. UI-17's deployed browser and
-host/two-guest rehearsal remain in the separate UI repository after publication
-is authorized. No classroom workload, restart or recovery claim is made here.
+The probe closes upgrades immediately and retains no session IDs/tokens. It
+exits nonzero on a transport-policy mismatch. Passing it alone is insufficient
+for authenticated acceptance; the bounded approved run below supplies that
+evidence. #62 operational/predecessor prerequisites are complete through #87.
+UI implementation and actual-browser product rehearsal stay in the separate
+repository. No classroom workload, restart or recovery claim is made here.
 
 ## Deployment reconciliation — 2026-12-04
 
@@ -141,8 +138,30 @@ and included in v0.1.1/v0.1.2. The earlier failed probe remains historical.
 [The current #62 transport evidence](../deployment/evidence/api-62/transport-2026-12-04.json)
 passes at revision `3593ca1b6d7364a849bd78d441b177092783e3a2`: exact UI
 HTTP/preflight access, accepted polling/WSS, rejected disallowed live handshakes
-and permitted absent-Origin clients. This does not complete authenticated
-deployed integration under task 2.2. The predecessor is now synced and archived;
-the full pilot and authenticated deployed integration remain open. No provider setting
+and permitted absent-Origin clients. That credential-free observation alone did not complete authenticated
+deployed integration under task 2.2; the following run closes that gate. The predecessor is now synced and archived;
+the full pilot remains open; the later authenticated acceptance is below. No provider setting
 was changed for this probe. Earlier publication/deployment status statements
 describe the original 2026-12-02 work only.
+
+## Authenticated deployed acceptance — 2026-12-04
+
+[The current #63 evidence](../deployment/evidence/api-63/README.md) now completes
+task 2.2. An explicitly authorized synthetic run verified HTTP registration/login,
+owned quiz/room creation, host binding, guest roster/question broadcasts, timing,
+labels, acceptance, restoration/replay and cancellation on Render v0.1.2 using
+polling, direct WebSocket and a verified polling upgrade. A fresh transport probe
+also passes the origin allowlist. Earlier pending-gate statements above describe
+the historical checkpoint; authenticated deployed evidence is now available.
+
+`pnpm run verify:ui-session` supplies the repeatable authenticated check. It
+requires exact API/UI origins, expected revision and an explicit synthetic-data
+target; consult its [operator safeguards](../deployment/evidence/api-63/README.md#reproduction-and-safeguards)
+before running. Each run creates a new account and quiz; shared-service writes
+require approval. No existing production credentials are needed. Local safety
+and e2e tests run in CI. Production local-origin access was not enabled.
+
+This confirms the API contract with Node clients, not browser UI behavior or
+capacity. True/False/image examples retain their existing local contract coverage;
+this deployed sequence uses one multiple-choice question. #64–66 retain session
+failure, workload and final handoff verification. Broader CSP remains #28.

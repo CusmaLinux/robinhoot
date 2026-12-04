@@ -8,6 +8,8 @@ import type { INestApplication } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import request from 'supertest';
 import type { Socket } from 'socket.io-client';
 import { connectSocket } from './helpers/socket-client';
@@ -18,6 +20,11 @@ import type { TestPool } from './helpers/test-pool';
 const UI = 'https://robinhoot-ui.pages.dev';
 type Helpers = typeof import('./helpers/setup-test-app');
 
+function restoreEnvironment(name: string, value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
 describe('Separate UI HTTP and live integration', () => {
   let app: INestApplication;
   let db: Kysely<Database>;
@@ -27,11 +34,13 @@ describe('Separate UI HTTP and live integration', () => {
   let url: string;
   const clients: Socket[] = [];
   const originalOrigin = process.env.CORS_ORIGIN;
+  const originalRevision = process.env.RELEASE_SHA;
 
   beforeAll(async () => {
     if (!process.env.DB_NAME?.endsWith('_test'))
       throw new Error('Dedicated test database required');
     process.env.CORS_ORIGIN = UI;
+    process.env.RELEASE_SHA = 'a'.repeat(40);
     // Load the real gateway after selecting the test deployment configuration.
     const helpersPath = './helpers/setup-test-app';
     helpers = (await import(helpersPath)) as Helpers;
@@ -51,8 +60,8 @@ describe('Separate UI HTTP and live integration', () => {
     clients.forEach((client) => client.disconnect());
     if (pool) await helpers.rollbackTransaction(pool);
     if (app) await helpers.destroyTestApp(app, db);
-    if (originalOrigin === undefined) delete process.env.CORS_ORIGIN;
-    else process.env.CORS_ORIGIN = originalOrigin;
+    restoreEnvironment('RELEASE_SHA', originalRevision);
+    restoreEnvironment('CORS_ORIGIN', originalOrigin);
   });
 
   async function connect(
@@ -78,6 +87,35 @@ describe('Separate UI HTTP and live integration', () => {
       error?: { code: string };
     }>;
   }
+
+  it('runs the deployable synthetic-session verifier against the real API', async () => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ['scripts/verify-ui-session.mjs'],
+      {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          API_ORIGIN: url,
+          UI_ORIGIN: UI,
+          EXPECTED_REVISION: process.env.RELEASE_SHA,
+          SYNTHETIC_DATA_TARGET: url,
+        },
+        timeout: 45000,
+      },
+    );
+    const evidence = JSON.parse(stdout) as {
+      pass: boolean;
+      flows: { transport: string; pass: boolean }[];
+    };
+    expect(evidence.pass).toBe(true);
+    expect(evidence.flows).toEqual([
+      { transport: 'polling', pass: true },
+      { transport: 'websocket', pass: true },
+      { transport: 'polling-upgrade', pass: true },
+    ]);
+    expect(stdout).not.toMatch(/accessToken|password|credential|Bearer/);
+  }, 50000);
 
   it.each([
     UI,
