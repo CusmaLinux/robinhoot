@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-12-04T17:21:42.945Z",
+  "apiOrigin": "https://robinhootatsha256.onrender.com",
+  "scope": "read-only unauthenticated production routes; no credentials or data mutation",
+  "routes": [
+    {
+      "path": "/",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/api",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/api-json",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/quizzes",
+      "status": 401,
+      "contentType": "application/json; charset=utf-8"
+    }
+  ]
+}

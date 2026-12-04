@@ -92,3 +92,34 @@ authorized now. The cleanup procedure and backup-copy retention remain pending;
 see [operator notes](../../../docs/deployment.md#agreed-pilot-retention--2026-12-03).
 This decision does not complete predecessor archival, operational verification
 or the non-production backup/restore rehearsal in tasks 1.1–1.4.
+
+## Preflight reconciliation — issue #62 (2026-12-04)
+
+The mixed-format predecessor has been reviewed, its three requirements synced
+into main `quiz-question-formats`, and the change archived as
+`2026-12-04-add-question-media-and-true-false`. Re-read that spec alongside
+quiz-authoring, live-gameplay, game-progression and game-results. Preserve the
+implemented truth/media version-2 and legacy version-1 readers, immutable image
+references without fetching, safe projections and existing scoring/ownership.
+The pilot adds verification without replacing these contracts.
+
+The 2026-12-03 maintainer decision settles intended simultaneous demand at one
+classroom of 30 players. The earlier three-room target remains a provisional
+isolation experiment, not a demand requirement or measured promise. Tasks 3.1–3.2
+still own workload evidence. Render/Neon and release-driven GHCR deployment are
+selected; Neon uses authenticated public certificate-verified TLS rather than a
+private network. Production UI origin is `https://robinhoot-ui.pages.dev`;
+`http://localhost:5173` is local only. Retention remains reports/nicknames through
+the pilot, manual identified test-data cleanup afterwards, with no automatic
+fixed-day expiry. Backup-copy retention and cleanup procedure remain follow-up.
+
+[Evidence](../../../docs/deployment/evidence/api-62/README.md) records passing
+public readiness/origin/WSS checks at v0.1.2, isolated local staging Swagger/REST
+and migrations, sanitized database failure, and process termination visibility.
+Tasks 1.1–1.4 are complete: on 2026-12-04 the maintainer confirmed that the API
+runs as one Render Free service instance. The compiled startup uses one Nest
+process. Existing local staging and public transport evidence cover task 1.2;
+a second hosted staging service is not required. #86 completed task 1.4. The
+earlier #63 deployment failure is historical; authenticated deployed integration remains its separate gate. No production deployment, fault injection, capacity
+certification or automatic issue closure is implied. The broader room/join/disconnect telemetry decision is not claimed
+implemented by the minimal process/database readiness signals.

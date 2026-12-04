@@ -6,7 +6,7 @@ Apply after finish-game-with-results is archived. Read actual quiz and report do
 
 ## Goals / Non-Goals
 
-Repository boundary: this is an API-only change. The existing UI is an external consumer maintained in another repository. See [API/UI boundary](../../../docs/api-ui-boundary.md) for contract handoff and completion responsibilities.
+Repository boundary: this is an API-only change. The existing UI is an external consumer maintained in another repository. See [API/UI boundary](../../../../docs/api-ui-boundary.md) for contract handoff and completion responsibilities.
 
 Goals: extend existing question discriminants, validators, and public payloads consistently.
 Non-goals: file upload, backend media fetching, answer images, video, or rewriting the live engine.
@@ -85,7 +85,7 @@ states are needed. The safe live projection selects metadata explicitly, keeping
 answer keys private until reveal. Frozen strings survive source edits/deletion
 and backend restart; remote bytes remain mutable and are never stored.
 
-See [the metadata contract](../../../docs/contracts/question-images.md) for HTTP,
+See [the metadata contract](../../../../docs/contracts/question-images.md) for HTTP,
 Socket.IO, version compatibility and UI rendering/fallback handoff. Updated
 architecture diagrams retain existing round transitions and show the metadata
 flow through authoring, snapshots, live projections and saved reports.

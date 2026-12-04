@@ -79,7 +79,7 @@ boundaries/rule packs remain unconfigured, so zero policy violations is not proo
 of architecture enforcement. Manual review: origin policy stays in inbound
 transport/composition code; domain/application ports and Symbol DI are unchanged.
 
-## Deployed evidence — still failing
+## Historical deployed baseline — failed before #84
 
 [Raw credential-free probe](deployed-before.json) records:
 
@@ -115,3 +115,16 @@ Do not archive `prepare-professor-pilot` from this slice.
 [Contract and configuration](../../../contracts/separate-ui-origins.md) provide the
 UI handoff. UI-17 remains pending publication and a real browser host/two-guest
 rehearsal in the separate repository; no product readiness is claimed.
+
+## Deployment reconciliation — 2026-12-04
+
+The origin policy is merged in [#84](https://github.com/CusmaLinux/robinhoot/pull/84)
+and included in v0.1.1/v0.1.2. The earlier failed probe remains historical.
+[The current #62 transport evidence](../api-62/transport-2026-12-04.json)
+passes at revision `3593ca1b6d7364a849bd78d441b177092783e3a2`: exact UI
+HTTP/preflight access, accepted polling/WSS, rejected disallowed live handshakes
+and permitted absent-Origin clients. This does not complete authenticated
+deployed integration under task 2.2. The predecessor is now synced and archived;
+the full pilot and authenticated deployed integration remain open. No provider setting
+was changed for this probe. Earlier publication/deployment status statements
+describe the original 2026-12-02 work only.

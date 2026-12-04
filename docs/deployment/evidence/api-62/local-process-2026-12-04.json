@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-12-04T17:18:32.133Z",
+  "scope": "isolated local compiled Nest process and PostgreSQL; no hosted staging or production mutation",
+  "checks": {
+    "firstMigrationExit": 0,
+    "repeatMigrationExit": 0,
+    "readiness": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "revision": "aaaae8698242cc66344ea4aafb962e9013335015"
+      }
+    },
+    "swagger": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8"
+    },
+    "swaggerUi": {
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    "protectedRest": {
+      "status": 401,
+      "contentType": "application/json; charset=utf-8"
+    },
+    "frontendRoot": {
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    "termination": {
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "stoppedProcessUnreachable": true,
+    "databaseStartupFailure": {
+      "exitCode": 1,
+      "genericMessage": true,
+      "credentialSentinelAbsent": true
+    }
+  }
+}

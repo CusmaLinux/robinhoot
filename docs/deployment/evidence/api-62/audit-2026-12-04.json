@@ -1,0 +1,35 @@
+{
+  "version": "3.53.0",
+  "verdict": "pass",
+  "base_ref": "aaaae8698242cc66344ea4aafb962e9013335015",
+  "head_sha": "aaaae86",
+  "changed_files_count": 22,
+  "summary": {
+    "dead_code_issues": 0,
+    "dead_code_has_errors": false,
+    "complexity_findings": 0,
+    "max_cyclomatic": null,
+    "duplication_clone_groups": 0
+  },
+  "attribution": {
+    "gate": "new-only",
+    "worsened": "warn",
+    "dead_code_introduced": 0,
+    "dead_code_inherited": 0,
+    "complexity_introduced": 0,
+    "complexity_inherited": 0,
+    "complexity_worsened": 0,
+    "duplication_introduced": 0,
+    "duplication_inherited": 0,
+    "styling_introduced": 0,
+    "styling_inherited": 0,
+    "duplication_demoted": 0,
+    "diff_risk_introduced": 0
+  },
+  "gate_outcomes": {
+    "audit-verdict": {
+      "status": "pass",
+      "enforced": true
+    }
+  }
+}
