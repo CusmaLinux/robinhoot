@@ -24,7 +24,9 @@
     "db:migrate:down": "tsx src/database/migrator-down.ts",
     "db:mutation:make": "tsx src/database/make-migration.ts",
     "verify:ui-origin": "node scripts/verify-ui-origin.mjs",
-    "test:deployment": "node --test scripts/deploy/*.test.mjs"
+    "test:deployment": "node --test scripts/deploy/*.test.mjs",
+    "recovery": "node scripts/recovery/run.mjs",
+    "test:recovery": "node --test scripts/recovery/*.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.27",
