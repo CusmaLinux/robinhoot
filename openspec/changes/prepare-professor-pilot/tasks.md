@@ -20,8 +20,8 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 - [x] 3.1 Prepare and run real Socket.IO-client classroom workloads for one room of thirty and the provisional three-room/thirty-each target; verify expected acknowledgements, exact scoring, deadline rejection, room isolation, and record p95 acknowledgement latency/resource use.
 - [x] 3.2 Resolve any workload failures within this change's scope, rerun affected checks, and document only the supported measured envelope; verify the documented limit matches the pilot's agreed simultaneous classroom demand.
-- [ ] 3.3 Deliver API operator/integration notes with workload limits, retention, restart limitations, and contract examples; verify an API host/thirty-guest mixed-game rehearsal including reconnect and report retrieval, and record UI/product rehearsal as external follow-up.
-- [ ] 3.4 Assemble API release evidence for the build, relevant suites on a dedicated test database, origin/contract checks, workload, and backup/restore; verify each API acceptance checkpoint has actual evidence and no UI completion claim.
+- [x] 3.3 Deliver API operator/integration notes with workload limits, retention, restart limitations, and contract examples; verify an API host/thirty-guest mixed-game rehearsal including reconnect and report retrieval, and record UI/product rehearsal as external follow-up.
+- [x] 3.4 Assemble API release evidence for the build, relevant suites on a dedicated test database, origin/contract checks, workload, and backup/restore; verify each API acceptance checkpoint has actual evidence and no UI completion claim.
 
 ## Workflow follow-up
 
@@ -142,3 +142,25 @@ reused, no records deleted and no deployment, fault injection, SQL access or
 provider configuration performed. Tasks 3.3–3.4 / #66 and full pilot archival
 remain separate. Earlier pending-authorization notes above are historical and
 are superseded only for this completed bounded run.
+
+## Issue #66 verified integration handoff — 2026-12-04
+
+Tasks 3.3–3.4 are complete from the [operator/integration handoff](../../../docs/contracts/pilot-handoff.md),
+[acceptance matrix](../../../docs/deployment/evidence/api-66/README.md) and
+[actual thirty-guest restoration rehearsal](../../../docs/deployment/evidence/api-66/rehearsal-2026-12-04.json).
+The local compiled API completes the mixed game after guest/host disconnect and
+restoration, preserves identity/private receipt/deadline/score and produces exact
+owned SQL history. The matrix links each API checkpoint to scoped build,
+dedicated-DB suites, origins/contracts, deployed workload and backup/restore
+evidence. It distinguishes prior runs from new verification and deployed v0.1.2
+from current main source. No new shared workload, fault injection or deployment
+was performed. The simulated UI MVP is accepted with limitations through merged
+[UI PR #44](https://github.com/CusmaLinux/robinhoot-ui/pull/44) /
+[UI issue #20](https://github.com/CusmaLinux/robinhoot-ui/issues/20).
+First real professor/student, physical-phone and spoken desktop AT checks are
+explicitly deferred until after QA/UI/UX; they do not reopen that acceptance. Cleanup procedure and
+backup-copy retention remain explicit operational follow-up.
+
+All twelve API tasks now have evidence; final acceptance review and main-spec
+synchronization/archival remain separate. This change is not archived by #66.
+Historical pending-gate notes above describe their original checkpoints.

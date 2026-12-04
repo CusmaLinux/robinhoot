@@ -296,3 +296,12 @@ follow-up. No new monitoring platform is needed for the minimal readiness signal
 
 Current issue #62 evidence and separate pilot follow-up:
 [issue #62 verification](deployment/evidence/api-62/README.md).
+
+## Pilot integration handoff
+
+The [operator/UI handoff](contracts/pilot-handoff.md) consolidates account expiry,
+guest/host restoration, command retry, media metadata, ranking/count semantics,
+measured one-classroom limits, retention and restart behavior. The
+[API evidence matrix](deployment/evidence/api-66/README.md) records distinct local,
+Neon recovery and deployed Render evidence, with revision boundaries. UI/device
+accessibility and the unaided professor rehearsal remain external product work.

@@ -1,0 +1,63 @@
+{
+  "recordedAt": "2026-12-04T21:45:51.263390+00:00",
+  "baseCommit": "c90a08bbbea403ede27b34e9f46f92d2ffa2dedc",
+  "branch": "66-pilot-handoff",
+  "scope": "local verification only; no runtime source change or shared-service execution",
+  "verification": {
+    "build": "pass",
+    "applicationTypecheck": "pass",
+    "testTypecheck": "pass",
+    "pilotRehearsal": {
+      "passed": 1,
+      "failed": 0,
+      "record": "rehearsal-2026-12-04.json"
+    },
+    "workloadSafetyAndMeasurements": "pass (one node:test file with existing safety/measurement assertions)",
+    "fullReadOnlyLint": "zero errors; two inherited auth-test unsafe-argument warnings",
+    "fallow": {
+      "version": "3.53.0",
+      "baseRef": "c90a08bbbea403ede27b34e9f46f92d2ffa2dedc",
+      "verdict": "pass",
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 0,
+        "dead_code_inherited": 1,
+        "complexity_introduced": 0,
+        "complexity_inherited": 0,
+        "complexity_worsened": 0,
+        "duplication_introduced": 0,
+        "duplication_inherited": 0,
+        "styling_introduced": 0,
+        "styling_inherited": 0,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "suppressionOrConfigurationChanges": false
+    },
+    "strictPilotValidation": "pass; 12/12 tasks checked; change remains active",
+    "formatting": "pass for changed code, workflow and new contract/evidence files",
+    "localDocumentationLinks": "pass for updated documentation",
+    "rehearsalFingerprints": "match final helper contents",
+    "gitWhitespace": "pass"
+  },
+  "priorSuitesReused": {
+    "record": "../api-65/local-2026-12-04.json",
+    "unitPassed": 256,
+    "integrationPassed": 181,
+    "e2ePassed": 162,
+    "rerunFor66": false,
+    "reason": "src/ and test/ unchanged; affected helper is verified through new real-process rehearsal and prior default-path red execution"
+  },
+  "database": {
+    "container": "robinhoot-api63-origin-verification",
+    "host": "127.0.0.1",
+    "port": 55465,
+    "name": "robinhoot_origin_test",
+    "dataRetained": true,
+    "stoppedAfterVerification": true
+  },
+  "sharedServiceMutations": false,
+  "privateRecoveryArtifactsAccessed": false,
+  "archived": false
+}
