@@ -143,6 +143,6 @@ passes at revision `3593ca1b6d7364a849bd78d441b177092783e3a2`: exact UI
 HTTP/preflight access, accepted polling/WSS, rejected disallowed live handshakes
 and permitted absent-Origin clients. This does not complete authenticated
 deployed integration under task 2.2. The predecessor is now synced and archived;
-the full pilot and hosted staging verification remain open. No provider setting
+the full pilot and authenticated deployed integration remain open. No provider setting
 was changed for this probe. Earlier publication/deployment status statements
 describe the original 2026-12-02 work only.

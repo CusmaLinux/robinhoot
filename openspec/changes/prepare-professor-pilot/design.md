@@ -116,9 +116,10 @@ fixed-day expiry. Backup-copy retention and cleanup procedure remain follow-up.
 [Evidence](../../../docs/deployment/evidence/api-62/README.md) records passing
 public readiness/origin/WSS checks at v0.1.2, isolated local staging Swagger/REST
 and migrations, sanitized database failure, and process termination visibility.
-Tasks 1.1/1.3 are complete; task 1.2 retains hosted staging and provider-instance
-confirmation gaps. #86 completed task 1.4. The earlier #63 deployment failure is
-historical; authenticated deployed integration remains its separate gate. No
-production deployment, fault injection, capacity certification or issue closure
-is implied. The broader room/join/disconnect telemetry decision is not claimed
+Tasks 1.1–1.4 are complete: on 2026-12-04 the maintainer confirmed that the API
+runs as one Render Free service instance. The compiled startup uses one Nest
+process. Existing local staging and public transport evidence cover task 1.2;
+a second hosted staging service is not required. #86 completed task 1.4. The
+earlier #63 deployment failure is historical; authenticated deployed integration remains its separate gate. No production deployment, fault injection, capacity
+certification or automatic issue closure is implied. The broader room/join/disconnect telemetry decision is not claimed
 implemented by the minimal process/database readiness signals.

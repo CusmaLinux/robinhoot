@@ -1,11 +1,11 @@
 # Tasks
 
-Work one tested behavior at a time: failing test, minimal implementation, then refactor. All boxes are intentionally pending; planning does not complete implementation.
+Work one tested behavior at a time: failing test, minimal implementation, then refactor. Checked boxes record verified work; planning does not complete implementation.
 
 ## 1. Preflight and reproducible deployment
 
 - [x] 1.1 Verify add-question-media-and-true-false is implemented and archived; record API hosting target, actual allowed UI origins, intended simultaneous classrooms, and agreed nickname/report retention before invitation.
-- [ ] 1.2 Prepare a staging API deployment configuration for one Nest process, HTTPS/WSS endpoint and private persistent PostgreSQL; verify the API build, migrations, REST/Swagger routing, socket upgrades, and configured UI-origin access without serving frontend assets.
+- [x] 1.2 Prepare a staging API deployment configuration for one Nest process, HTTPS/WSS endpoint and persistent PostgreSQL over authenticated, certificate-verified TLS; verify the API build, migrations, REST/Swagger routing, socket upgrades, and configured UI-origin access without serving frontend assets.
 - [x] 1.3 Add minimal readiness checks and credential-free operational signals where missing; verify database/process failures are visible without leaking tokens and document operator startup/rollback steps.
 - [x] 1.4 Rehearse database backup/restore against non-production data; verify quizzes and completed reports reopen after restore and document the tested procedure.
 
@@ -30,7 +30,9 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
   Real HTTP/Socket.IO produced a mixed quiz and durable report in an isolated test
   project; PostgreSQL 18.7 dump/restore into an empty destination and fresh-API
   owner retrieval/foreign-owner denial pass. Production was not changed. The maintainer chose to retain the test project and private backup for now;
-  cleanup requires a later explicit decision. Tasks 1.1–1.3 and full pilot archival remain pending.
+  cleanup requires a later explicit decision. The initial recovery checkpoint left
+  tasks 1.1–1.3 pending; their subsequent verification is recorded below. Full
+  pilot archival remains pending.
 
 - Published issue tracking: [#62](https://github.com/CusmaLinux/robinhoot/issues/62) — 1.1–1.4; [#63](https://github.com/CusmaLinux/robinhoot/issues/63) — 2.1–2.2; [#64](https://github.com/CusmaLinux/robinhoot/issues/64) — 2.3–2.4; [#65](https://github.com/CusmaLinux/robinhoot/issues/65) — 3.1–3.2; [#66](https://github.com/CusmaLinux/robinhoot/issues/66) — 3.3–3.4. See [issue map](../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
 
@@ -53,7 +55,7 @@ No #62, #64–66 or predecessor-archival task is completed by this work.
 
 ## Issue #62 preflight verification — 2026-12-04
 
-Tasks 1.1 and 1.3 are complete; see the
+Tasks 1.1–1.4 are complete; see the
 [verification record](../../../docs/deployment/evidence/api-62/README.md).
 The predecessor was reviewed, synced into main `quiz-question-formats`, and
 archived as `2026-12-04-add-question-media-and-true-false`. Pilot demand is one
@@ -61,9 +63,14 @@ simultaneous classroom with 30 players, not the provisional three-room target.
 Public readiness/origin/WSS checks pass; compiled local staging routes,
 migrations, process termination and sanitized database failure checks pass.
 
-Task 1.2 stays unchecked: the selected Neon connection is authenticated public
-PostgreSQL with verified TLS, not private networking; no distinct hosted staging
-rehearsal or direct provider-instance confirmation is recorded. Local staging
-and public production transport evidence do not silently substitute for that
-gate. Task 1.4 remains complete from #86. No release/deployment or production
-fault injection was performed; #62 and the full pilot remain open.
+Task 1.2 is complete following the maintainer's 2026-12-04 confirmation that
+`https://robinhootatsha256.onrender.com` runs as one Render Free service instance.
+The compiled startup runs one Nest process. Existing build/migration, isolated
+local staging Swagger/REST and public HTTPS/WSS/origin evidence cover the task.
+Neon uses the agreed authenticated, certificate-verified public TLS connection,
+replacing the original private-network assumption. A second hosted staging
+service is not required by this task and was not provisioned. Authenticated
+deployed HTTP/live acceptance remains under #63, not an added #62 prerequisite.
+Task 1.4 remains complete from #86. No release/deployment or production fault
+injection was performed. Issue #62 evidence is ready for review; the full pilot
+change and #63–66 remain separate and open.

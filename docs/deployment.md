@@ -254,10 +254,11 @@ evidence. Read-only probe: `node scripts/verify-ui-origin.mjs /tmp/api63-after.j
 
 ## Operator startup and failure triage
 
-Use the selected release image and keep one Nest process/instance. Confirm the
-provider's instance setting before invitation; a successful public probe cannot
-prove that setting. Store database/JWT/deploy-hook secrets only in their documented
-secret locations. Production needs the exact UI origin; local UI
+Use the selected release image and keep one Nest process/instance. The maintainer
+confirmed on 2026-12-04 that the API runs as one Render Free service instance;
+recheck that setting if the hosting configuration changes. A public probe alone
+cannot prove instance count. Store database/JWT/deploy-hook secrets only in
+their documented secret locations. Production needs the exact UI origin; local UI
 `http://localhost:5173` belongs only in the local configuration.
 
 1. Before an authorized release, stop admissions and finish active games. Record
@@ -293,5 +294,5 @@ inject a production failure. Live clients still use the documented explicit
 acknowledgements/errors; broader room/join/disconnect telemetry remains pilot
 follow-up. No new monitoring platform is needed for the minimal readiness signal.
 
-Current evidence and remaining hosted-staging gate:
+Current issue #62 evidence and separate pilot follow-up:
 [issue #62 verification](deployment/evidence/api-62/README.md).

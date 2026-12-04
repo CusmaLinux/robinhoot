@@ -49,5 +49,7 @@ exact production UI origin `https://robinhoot-ui.pages.dev`, one simultaneous
 classroom of 30 players and manual post-pilot test-report/nickname deletion are
 recorded decisions. These supersede the earlier private-network and provisional
 three-classroom assumptions. See the [evidence and remaining gates](../../../docs/deployment/evidence/api-62/README.md).
-Local staging and public transport checks do not establish hosted staging or
-measured capacity; the pilot change remains active.
+The maintainer also confirmed the API runs as one Render Free service instance.
+Tasks 1.1–1.4 now have evidence; a separate hosted staging service is not required
+for task 1.2. Local staging and public transport checks do not establish measured
+classroom capacity. The pilot change remains active for #63–66.

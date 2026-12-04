@@ -11,8 +11,9 @@ changed for this work.
 
 - API: one Nest process on Render Free, `https://robinhootatsha256.onrender.com`.
   The image runs migrations before `exec node dist/main.js`; no cluster workers
-  or shared live-state adapter exist. One instance is required; public probes
-  cannot independently certify the current provider replica setting.
+  or shared live-state adapter exist. The maintainer confirmed on 2026-12-04
+  that this API runs as one Render Free service instance. This is maintainer
+  attestation of provider configuration, not a measurement from the public probe.
 - Database: persistent Neon Free, authenticated PostgreSQL over public,
   certificate-verified TLS. This is the selected replacement for the original
   private-network assumption, not evidence of private network isolation.
@@ -105,11 +106,14 @@ restricted run failed with EPERM and the permitted rerun passed. An initial
 
 - **1.1 complete:** predecessor reviewed, synced and archived; hosting, origins,
   one-classroom demand and retention decisions recorded.
-- **1.2 pending:** configuration, build/migrations, local staging Swagger/REST,
-  public HTTPS and WSS/origin observations are evidenced. There is no separate
-  hosted staging environment with recorded authenticated HTTP/live rehearsal or
-  direct confirmation of provider instance settings. Do not silently call the
-  production endpoint staging. Provisioning/deploying one needs a separate request.
+- **1.2 complete:** the maintainer confirmed the API runs as one Render Free
+  instance. Configuration and compiled startup use one Nest process; existing
+  build/migration, isolated local staging Swagger/REST, public HTTPS/WSS/origin
+  and frontend-absence checks provide the verification evidence. Neon uses the
+  agreed authenticated, certificate-verified public TLS connection. The task
+  does not require a second hosted staging service. Local staging and public
+  observations retain their distinct scope; no hosted staging run is claimed.
+  Authenticated deployed game acceptance remains under #63.
 - **1.3 complete:** existing minimal readiness and credential-free failure signals
   verified with isolated process/database failures; startup/rollback guidance is
   in [operator notes](../../../deployment.md#operator-startup-and-failure-triage).
@@ -119,11 +123,11 @@ restricted run failed with EPERM and the permitted rerun passed. An initial
   the retained recovery project remain untouched.
 
 Task 2.2 retains its authenticated deployed acceptance gate under #63 despite the
-passing public transport probe. Tasks 2.3–3.4 and #64–66 remain separate. Neither
-issue #62 nor the full pilot change is complete from this PR. #21/#40's earlier
+passing public transport probe. Tasks 2.3–3.4 and #64–66 remain separate.
+The full pilot change and #63–66 remain incomplete. Tasks 1.1–1.4 now have
+evidence for issue #62 review; this edit does not close the issue. #21/#40's earlier
 Docker Hub/every-main-push assumptions are superseded by the selected GHCR,
 versioned-release workflow; their broader checklists are not closed here.
-
 
 ## Documentation and audit checks
 
@@ -137,3 +141,14 @@ Fallow 3.53.0 (CI version) passes against the actual PR base
 changes documentation/specifications/evidence only, with no runtime source diff.
 The disposable local test container was stopped after verification; the existing
 port-5432 service and retained Neon recovery project/backups were untouched.
+
+## Maintainer confirmation and scope correction — 2026-12-04
+
+The maintainer explicitly confirmed in this chat that the supplied API URL runs
+as one Render Free service instance. Together with the existing verification,
+this closes task 1.2. The initial review unnecessarily required a separate hosted
+staging service and carried #63's authenticated deployed rehearsal into #62. Those
+interpretations are corrected here; no new test or deployment is claimed. The
+selected Neon TLS design was already agreed and is not a remaining defect.
+PR #87's existing [CI run](https://github.com/CusmaLinux/robinhoot/actions/runs/47386690275)
+passed at signed commit `183518d9e7c5f8130a33cf04c27c631789a80013`.
