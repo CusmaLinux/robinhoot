@@ -4,9 +4,9 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 ## 1. Preflight and reproducible deployment
 
-- [ ] 1.1 Verify add-question-media-and-true-false is implemented and archived; record API hosting target, actual allowed UI origins, intended simultaneous classrooms, and agreed nickname/report retention before invitation.
+- [x] 1.1 Verify add-question-media-and-true-false is implemented and archived; record API hosting target, actual allowed UI origins, intended simultaneous classrooms, and agreed nickname/report retention before invitation.
 - [ ] 1.2 Prepare a staging API deployment configuration for one Nest process, HTTPS/WSS endpoint and private persistent PostgreSQL; verify the API build, migrations, REST/Swagger routing, socket upgrades, and configured UI-origin access without serving frontend assets.
-- [ ] 1.3 Add minimal readiness checks and credential-free operational signals where missing; verify database/process failures are visible without leaking tokens and document operator startup/rollback steps.
+- [x] 1.3 Add minimal readiness checks and credential-free operational signals where missing; verify database/process failures are visible without leaking tokens and document operator startup/rollback steps.
 - [x] 1.4 Rehearse database backup/restore against non-production data; verify quizzes and completed reports reopen after restore and document the tested procedure.
 
 ## 2. External UI contract and failure behavior
@@ -40,7 +40,6 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 - Link related UI issues in the separate repository once their real URLs are known; screen implementation, browser accessibility, and joint professor rehearsal are external product follow-up.
 
-
 ## Issue #63 local preparation (2026-12-02)
 
 Task 2.1 has local contract/test evidence in
@@ -48,5 +47,23 @@ Task 2.1 has local contract/test evidence in
 [verification record](../../../docs/deployment/evidence/api-63/README.md).
 Task 2.2 remains pending for its deployed acceptance gate: local configured,
 disallowed, null, absent-Origin, polling, direct WebSocket and polling-upgrade
-checks pass, but the public deployment still fails the expected origin policy.
+checks pass, and the 2026-12-04 public transport probe now passes after #84/v0.1.1.
+Authenticated deployed HTTP/live acceptance remains pending under #63.
 No #62, #64–66 or predecessor-archival task is completed by this work.
+
+## Issue #62 preflight verification — 2026-12-04
+
+Tasks 1.1 and 1.3 are complete; see the
+[verification record](../../../docs/deployment/evidence/api-62/README.md).
+The predecessor was reviewed, synced into main `quiz-question-formats`, and
+archived as `2026-12-04-add-question-media-and-true-false`. Pilot demand is one
+simultaneous classroom with 30 players, not the provisional three-room target.
+Public readiness/origin/WSS checks pass; compiled local staging routes,
+migrations, process termination and sanitized database failure checks pass.
+
+Task 1.2 stays unchecked: the selected Neon connection is authenticated public
+PostgreSQL with verified TLS, not private networking; no distinct hosted staging
+rehearsal or direct provider-instance confirmation is recorded. Local staging
+and public production transport evidence do not silently substitute for that
+gate. Task 1.4 remains complete from #86. No release/deployment or production
+fault injection was performed; #62 and the full pilot remain open.

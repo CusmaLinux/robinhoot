@@ -55,7 +55,7 @@ OpenSpec: [proposal](../openspec/changes/archive/2026-10-27-finish-game-with-res
 
 ## 5. True/False and question image metadata
 
-OpenSpec: [proposal](../openspec/changes/add-question-media-and-true-false/proposal.md), [design](../openspec/changes/add-question-media-and-true-false/design.md), [tasks](../openspec/changes/add-question-media-and-true-false/tasks.md).
+OpenSpec: [proposal](../openspec/changes/archive/2026-12-04-add-question-media-and-true-false/proposal.md), [design](../openspec/changes/archive/2026-12-04-add-question-media-and-true-false/design.md), [tasks](../openspec/changes/archive/2026-12-04-add-question-media-and-true-false/tasks.md).
 
 | Issue | Type | Task coverage | Blocked by |
 | --- | --- | --- | --- |

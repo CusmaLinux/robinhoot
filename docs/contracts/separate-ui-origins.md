@@ -111,7 +111,7 @@ guest credentials or JWTs in roster events, URLs or evidence.
 ## Evidence and deployment gate
 
 [Evidence](../deployment/evidence/api-63/README.md) separates local tests from the
-current deployed failure. The new end-to-end suite performs HTTP authentication,
+historical deployed failure. The new end-to-end suite performs HTTP authentication,
 quiz/room creation, host/guest events, acceptance and restoration using each of
 polling-only, direct WebSocket and polling with a verified WebSocket upgrade.
 It also tests exact-origin preflight, blocked previews/null, rejected Socket.IO
@@ -133,3 +133,16 @@ accounts or residual rooms in a shared service without approval. API #62 remains
 open for its operational/predecessor prerequisites. UI-17's deployed browser and
 host/two-guest rehearsal remain in the separate UI repository after publication
 is authorized. No classroom workload, restart or recovery claim is made here.
+
+## Deployment reconciliation — 2026-12-04
+
+The origin policy is merged in [#84](https://github.com/CusmaLinux/robinhoot/pull/84)
+and included in v0.1.1/v0.1.2. The earlier failed probe remains historical.
+[The current #62 transport evidence](../deployment/evidence/api-62/transport-2026-12-04.json)
+passes at revision `3593ca1b6d7364a849bd78d441b177092783e3a2`: exact UI
+HTTP/preflight access, accepted polling/WSS, rejected disallowed live handshakes
+and permitted absent-Origin clients. This does not complete authenticated
+deployed integration under task 2.2. The predecessor is now synced and archived;
+the full pilot and hosted staging verification remain open. No provider setting
+was changed for this probe. Earlier publication/deployment status statements
+describe the original 2026-12-02 work only.

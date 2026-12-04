@@ -23,7 +23,7 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 ## Workflow follow-up
 
-- Published issue tracking: [#60](https://github.com/CusmaLinux/robinhoot/issues/60) — 1.1–1.4 and 2.1–2.2; [#61](https://github.com/CusmaLinux/robinhoot/issues/61) — 3.1–3.4. See [issue map](../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
+- Published issue tracking: [#60](https://github.com/CusmaLinux/robinhoot/issues/60) — 1.1–1.4 and 2.1–2.2; [#61](https://github.com/CusmaLinux/robinhoot/issues/61) — 3.1–3.4. See [issue map](../../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
 
 - Review the implemented diff and acceptance evidence before archiving this change.
 - Archive after API implementation/verification and documented contract handoff, then confirm its requirements are present in main specs; UI completion is tracked separately.
@@ -54,9 +54,9 @@ The version-2 report freezes original types/choices after source edits and
 remains identical in owned history after deletion. Independent version-1 JSON
 fixtures verify unchanged old quiz hosting/scoring and old report retrieval.
 Swagger's mixed request/response example is executed against HTTP save/read.
-See [the API/UI handoff](../../../docs/contracts/true-false.md), updated
-[authoring architecture](../../../docs/architecture/quiz-drafts.md) and
-[live architecture](../../../docs/architecture/live-question.md).
+See [the API/UI handoff](../../../../docs/contracts/true-false.md), updated
+[authoring architecture](../../../../docs/architecture/quiz-drafts.md) and
+[live architecture](../../../../docs/architecture/live-question.md).
 
 Final verification: 219 unit tests / 22 suites, 153 integration tests / six
 suites and 135 e2e tests / two suites pass. API build, source/test TypeScript,
@@ -112,10 +112,23 @@ Fallow architecture policies remain unconfigured; dependency direction,
 framework-free rules, explicit safe projection and existing Symbol DI were
 reviewed directly. No new provider, SQL migration or asynchronous round step.
 
-The [metadata contract](../../../docs/contracts/question-images.md), executable
+The [metadata contract](../../../../docs/contracts/question-images.md), executable
 OpenAPI example and current architecture sequence describe the API/UI handoff:
 optional fields, both report versions, unchanged round states, browser fallback
 responsibility, and URLs frozen without remote bytes. UI implementation and
 joint classroom rehearsal remain external follow-up. The combined API change
 is ready for post-review specification sync and archival; it is left active
 until that review. Merging and deployment are separate requests.
+
+
+## Post-review archival — issue #62 (2026-12-04)
+
+Reviewed merged #81/#82 and the acceptance evidence above. All ten tasks are
+complete. Synced all three added requirements into main `quiz-question-formats`
+without changing the predecessor authoring/gameplay/results specifications.
+Current base `aaaae8698242cc66344ea4aafb962e9013335015`: 256 unit,
+181 integration and 153 e2e tests pass. Database-backed checks use only the
+isolated `robinhoot_api62_test` on loopback port 55464. Build and deployment/
+recovery helper checks pass. Archived on 2026-12-04; the pilot artifacts were
+reconciled against the resulting main specs. UI implementation/product rehearsal
+and measured classroom capacity remain separate. No production mutation occurred.

@@ -197,8 +197,9 @@ Docker Hub and #40 originally requires every-main-push CD; this selected design
 uses GHCR and release CD. Issue #62 is not complete until actual hosting/UI
 origins, workload and retention decisions, predecessor archival, staging contract
 verification, and a non-production backup/restore rehearsal are recorded. #63
-still owns full REST/Socket.IO configured-origin verification; `CORS_ORIGIN` in
-the current HTTP bootstrap does not by itself secure or configure Socket.IO.
+still owns full authenticated deployed REST/Socket.IO verification. Both HTTP
+CORS and Socket.IO admission now use the shared exact-origin policy merged in
+#84; the 2026-12-04 public transport probe passes.
 
 ### Agreed pilot retention — 2026-12-03
 
@@ -214,10 +215,11 @@ explicitly and review the procedure; application deletion must not be described
 as erasing copies in backups. Backup retention and the tested cleanup procedure
 still need to be documented before the pilot's operational acceptance is complete.
 
-No Neon backup or restore is claimed by this workflow.
-Rehearse `pg_dump`/`pg_restore` against a separate Neon branch or
-dedicated test database, then verify owned quizzes/reports through HTTP before
-inviting participants. Never restore over the live pilot database as a test.
+The release workflow does not create backups. The separate, non-production
+[Neon recovery rehearsal](deployment/recovery-rehearsal.md) passed on 2026-12-04,
+including owned quiz/report retrieval after restore. It does not establish a
+scheduled production backup policy. Never restore over the live pilot database
+as a test.
 
 References: [Render Free](https://render.com/docs/free),
 [image deployment](https://render.com/docs/deploying-an-image),
@@ -249,3 +251,47 @@ UI use exactly `https://robinhoot-ui.pages.dev`; set it before an approved relea
 Clients without Origin retain normal authorization. Both HTTP CORS and live
 handshake admission must be verified after release; local success is not deployed
 evidence. Read-only probe: `node scripts/verify-ui-origin.mjs /tmp/api63-after.json`.
+
+## Operator startup and failure triage
+
+Use the selected release image and keep one Nest process/instance. Confirm the
+provider's instance setting before invitation; a successful public probe cannot
+prove that setting. Store database/JWT/deploy-hook secrets only in their documented
+secret locations. Production needs the exact UI origin; local UI
+`http://localhost:5173` belongs only in the local configuration.
+
+1. Before an authorized release, stop admissions and finish active games. Record
+   the current release tag, source revision and immutable image digest privately
+   or in credential-free release evidence. Confirm the new reader/schema remains
+   compatible with saved mixed-format quizzes and reports.
+2. Let the image startup run compiled migrations before listening. A migration
+   failure exits nonzero and prevents API startup. Inspect migration names/status
+   and generic failure messages; do not publish raw driver errors, environment
+   dumps or connection URLs. Fix configuration/connectivity before retrying.
+3. Check `/health/ready`: 200 with `status: ok`, expected revision and `no-store`.
+   A 503 `status: unavailable` means the process answered but its database probe
+   failed. A refused connection/timeout can mean process failure, ingress trouble
+   or provider wake-up; check Render status/logs rather than diagnosing from a
+   timeout alone. An idle-pool error is logged as `Idle PostgreSQL connection failed`
+   without its underlying connection details. No readiness payload proves full
+   schema correctness or game capacity.
+4. Verify REST at its existing paths, configured UI preflight and both polling/WSS
+   handshakes. Production `/api` and `/api-json` must stay disabled. Verify Swagger
+   only in isolated staging (`NODE_ENV=staging`), then verify authenticated game
+   interactions there. Do not host a frontend from this image.
+5. If a release fails, inspect whether Render is still replacing a process before
+   retrying. Request a compatible rollback using the retained release tag/digest
+   and `deploy-existing` procedure above. Never run down migrations or restore
+   an older database as an automatic rollback. Incompatible data needs a forward
+   fix or separately reviewed recovery. Restart/rollback loses active in-memory
+   games; persisted quizzes and completed reports remain in Neon. Do not claim
+   old room sessions can be restored after replacement.
+
+Releases, rollback and provider changes need a separate request. These steps are
+operator guidance; this verification did not perform a production rollback or
+inject a production failure. Live clients still use the documented explicit
+acknowledgements/errors; broader room/join/disconnect telemetry remains pilot
+follow-up. No new monitoring platform is needed for the minimal readiness signal.
+
+Current evidence and remaining hosted-staging gate:
+[issue #62 verification](deployment/evidence/api-62/README.md).

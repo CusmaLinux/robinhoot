@@ -39,3 +39,15 @@ All six roadmap changes are drafted together at the user's request. Later drafts
 ## Rollback Plan
 
 Close admissions and notify active participants before rolling back the deployment. Retain/back up quizzes and completed reports; do not imply active games can migrate between processes.
+
+## Verified predecessor and deployment decisions — 2026-12-04
+
+The mixed-format predecessor is synced into main `quiz-question-formats` and
+archived at `2026-12-04-add-question-media-and-true-false`. This clears its review
+gate. Render Free, Neon Free over authenticated certificate-verified public TLS,
+exact production UI origin `https://robinhoot-ui.pages.dev`, one simultaneous
+classroom of 30 players and manual post-pilot test-report/nickname deletion are
+recorded decisions. These supersede the earlier private-network and provisional
+three-classroom assumptions. See the [evidence and remaining gates](../../../docs/deployment/evidence/api-62/README.md).
+Local staging and public transport checks do not establish hosted staging or
+measured capacity; the pilot change remains active.
