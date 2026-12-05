@@ -26,9 +26,9 @@ Depends on add-question-media-and-true-false being implemented and archived. Aff
 
 Affected people: API maintainer(s), maintainers of the separate UI repository as contract consumers, pilot professors, and participating students. No separate organizational teams are assumed.
 
-Repository boundary: this change owns API behavior, contract documentation, and API verification. Track screen/rendering/client-storage work separately in the UI repository. See [API/UI boundary](../../../docs/api-ui-boundary.md). API archival depends on its API acceptance evidence and documented handoff, not UI implementation completion.
+Repository boundary: this change owns API behavior, contract documentation, and API verification. Track screen/rendering/client-storage work separately in the UI repository. See [API/UI boundary](../../../../docs/api-ui-boundary.md). API archival depends on its API acceptance evidence and documented handoff, not UI implementation completion.
 
-Existing patterns: follow AuthModule's application ports, Symbol DI bindings, boundary DTOs, and Kysely adapters. Retain the existing user/admin authentication model. See [MVP guide](../../../docs/mvp-development-guide.md).
+Existing patterns: follow AuthModule's application ports, Symbol DI bindings, boundary DTOs, and Kysely adapters. Retain the existing user/admin authentication model. See [MVP guide](../../../../docs/mvp-development-guide.md).
 
 ## Dependencies and Review Gates
 
@@ -48,8 +48,19 @@ gate. Render Free, Neon Free over authenticated certificate-verified public TLS,
 exact production UI origin `https://robinhoot-ui.pages.dev`, one simultaneous
 classroom of 30 players and manual post-pilot test-report/nickname deletion are
 recorded decisions. These supersede the earlier private-network and provisional
-three-classroom assumptions. See the [evidence and remaining gates](../../../docs/deployment/evidence/api-62/README.md).
+three-classroom assumptions. See the [evidence and remaining gates](../../../../docs/deployment/evidence/api-62/README.md).
 The maintainer also confirmed the API runs as one Render Free service instance.
 Tasks 1.1–1.4 now have evidence; a separate hosted staging service is not required
 for task 1.2. Local staging and public transport checks do not establish measured
 classroom capacity. The pilot change remains active for #63–66.
+
+
+## Final acceptance and archival — 2026-12-04
+
+All twelve API tasks and their contract evidence were reviewed against merged
+PR #91 and predecessor main specs. The three classroom-pilot requirements are
+synced to the [main specification](../../../specs/classroom-pilot/spec.md).
+See the [final closure review](../../../../docs/deployment/evidence/api-66/closure-2026-12-04.md)
+for the evidence, accepted limits and independent UI acceptance. This change is
+archived; earlier pending-gate notes above retain their historical meaning.
+Archival does not deploy the current source or close separate epic/follow-up issues.

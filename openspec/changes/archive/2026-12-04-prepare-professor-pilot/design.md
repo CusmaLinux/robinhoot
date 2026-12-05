@@ -6,7 +6,7 @@ Apply after add-question-media-and-true-false is archived. This change verifies 
 
 ## Goals / Non-Goals
 
-Repository boundary: this is an API-only change. The existing UI is an external consumer maintained in another repository. See [API/UI boundary](../../../docs/api-ui-boundary.md) for contract handoff and completion responsibilities.
+Repository boundary: this is an API-only change. The existing UI is an external consumer maintained in another repository. See [API/UI boundary](../../../../docs/api-ui-boundary.md) for contract handoff and completion responsibilities.
 
 Goals: a reproducible single-instance API deployment and a demonstrated classroom API workload with usable integration documentation.
 Non-goals: UI hosting/builds, browser routing, accessible screen implementation, public scale launch, distributed live state, or active-game restart recovery.
@@ -39,7 +39,7 @@ The maintainer selected Render Free plus Neon Free after Oracle was unavailable,
 and explicitly chose GitHub release deployments rather than every merge to main.
 This replaces the private-network PostgreSQL assumption with authenticated public
 PostgreSQL over certificate-verified TLS. One process remains required. See
-[deployment setup](../../../docs/deployment.md) for the portable image, migration
+[deployment setup](../../../../docs/deployment.md) for the portable image, migration
 startup, secret locations, CI gate and provider adapter. This is deployment
 groundwork coordinated with #21/#40, not completed pilot evidence. Actual Render
 URL, UI origins, workload/retention decisions, predecessor archival and restore
@@ -89,7 +89,7 @@ the maintainer will arrange manual deletion of identified test reports and their
 embedded player nicknames. No fixed-day expiry or automated purge is selected.
 Saved quizzes and accounts are outside this cleanup scope. No deletion is
 authorized now. The cleanup procedure and backup-copy retention remain pending;
-see [operator notes](../../../docs/deployment.md#agreed-pilot-retention--2026-12-03).
+see [operator notes](../../../../docs/deployment.md#agreed-pilot-retention--2026-12-03).
 This decision does not complete predecessor archival, operational verification
 or the non-production backup/restore rehearsal in tasks 1.1–1.4.
 
@@ -113,7 +113,7 @@ private network. Production UI origin is `https://robinhoot-ui.pages.dev`;
 the pilot, manual identified test-data cleanup afterwards, with no automatic
 fixed-day expiry. Backup-copy retention and cleanup procedure remain follow-up.
 
-[Evidence](../../../docs/deployment/evidence/api-62/README.md) records passing
+[Evidence](../../../../docs/deployment/evidence/api-62/README.md) records passing
 public readiness/origin/WSS checks at v0.1.2, isolated local staging Swagger/REST
 and migrations, sanitized database failure, and process termination visibility.
 Tasks 1.1–1.4 are complete: on 2026-12-04 the maintainer confirmed that the API
@@ -135,9 +135,9 @@ until its original five-minute retention/eviction; finished-room cleanup creates
 no closure. PIN lookup is only for new admission and never restores old UUIDs.
 No active-state persistence, new port, DI binding or database migration is added.
 
-[Contract](../../../docs/contracts/session-availability.md),
-[state/sequence diagrams](../../../docs/architecture/lobby-admission.md#missing-live-sessions-64)
-and [evidence](../../../docs/deployment/evidence/api-64/README.md) cover actual
+[Contract](../../../../docs/contracts/session-availability.md),
+[state/sequence diagrams](../../../../docs/architecture/lobby-admission.md#missing-live-sessions-64)
+and [evidence](../../../../docs/deployment/evidence/api-64/README.md) cover actual
 compiled-process restart with durable owner retrieval, forced local PIN reuse,
 real SQL write rejection/retry, and existing real-client disconnect, exact
 cutoff and expired-JWT/owner-return checks. Room clocks are controlled only for
@@ -148,7 +148,7 @@ use or second hosted staging prerequisite. This records API failure behavior;
 
 ## Classroom workload preparation — issue #65 (2026-12-04)
 
-[Local evidence](../../../docs/deployment/evidence/api-65/README.md) rehearses one
+[Local evidence](../../../../docs/deployment/evidence/api-65/README.md) rehearses one
 room of thirty and a provisional three-room/ninety-player aggregate with real
 compiled API processes, Socket.IO clients, deadlines and SQL reports. The first
 round submits thirty concurrent answers per room, the second includes incorrect
@@ -168,7 +168,7 @@ behavior, admission limit, migration, deployment or cleanup is changed.
 ## Issue #65 authorized deployed evidence — 2026-12-04
 
 The maintainer explicitly authorized the bounded Render workload after local
-preparation. [Actual deployed evidence](../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
+preparation. [Actual deployed evidence](../../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
 passes correctness/isolation for one room of thirty and three rooms of thirty at
 v0.1.2/revision `3593ca1b6d7364a849bd78d441b177092783e3a2`. One room's answer
 p95 is 148.06 ms and admission p95 417.41 ms; every event group's p95 meets the
@@ -190,8 +190,8 @@ are superseded only for this completed bounded run.
 
 ## Final API handoff — issue #66 (2026-12-04)
 
-The [consolidated contract/operator entry point](../../../docs/contracts/pilot-handoff.md)
-and [release evidence matrix](../../../docs/deployment/evidence/api-66/README.md)
+The [consolidated contract/operator entry point](../../../../docs/contracts/pilot-handoff.md)
+and [release evidence matrix](../../../../docs/deployment/evidence/api-66/README.md)
 complete tasks 3.3–3.4 with an actual local host/thirty-guest mixed game including
 guest and host disconnect/restoration after reveal, identical receipt replay,
 unchanged deadline and exact owned SQL final report. Existing contracts and
@@ -211,3 +211,14 @@ First real professor/student, physical-phone and spoken desktop AT checks are
 explicitly deferred until after QA/UI/UX and do not reopen simulated MVP acceptance.
 Full pilot archival/main-spec sync requires its final acceptance review;
 it is not performed by this handoff. Earlier checkpoint notes are historical.
+
+
+## Final acceptance and archival — 2026-12-04
+
+All twelve API tasks and their contract evidence were reviewed against merged
+PR #91 and predecessor main specs. The three classroom-pilot requirements are
+synced to the [main specification](../../../specs/classroom-pilot/spec.md).
+See the [final closure review](../../../../docs/deployment/evidence/api-66/closure-2026-12-04.md)
+for the evidence, accepted limits and independent UI acceptance. This change is
+archived; earlier pending-gate notes above retain their historical meaning.
+Archival does not deploy the current source or close separate epic/follow-up issues.
