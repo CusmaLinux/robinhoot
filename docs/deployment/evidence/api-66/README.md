@@ -7,6 +7,9 @@ The remote PR was verified merged before branching; #65 commits are already in
 the base. This change adds verification and documentation, with no API runtime,
 payload, schema, port or Symbol DI changes.
 
+Subsequent documentary closure: [final review and archival](closure-2026-12-04.md).
+The original #66 checkpoint below remains historical.
+
 Start with the [operator/UI integration handoff](../../../contracts/pilot-handoff.md).
 It provides tested HTTP/live payloads and links the detailed credential expiry,
 restore/retry, images, ranking/counts, limits, retention and restart contracts.

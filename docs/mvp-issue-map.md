@@ -64,7 +64,7 @@ OpenSpec: [proposal](../openspec/changes/archive/2026-12-04-add-question-media-a
 
 ## 6. API deployment and classroom readiness
 
-OpenSpec: [proposal](../openspec/changes/prepare-professor-pilot/proposal.md), [design](../openspec/changes/prepare-professor-pilot/design.md), [tasks](../openspec/changes/prepare-professor-pilot/tasks.md).
+OpenSpec: [proposal](../openspec/changes/archive/2026-12-04-prepare-professor-pilot/proposal.md), [design](../openspec/changes/archive/2026-12-04-prepare-professor-pilot/design.md), [tasks](../openspec/changes/archive/2026-12-04-prepare-professor-pilot/tasks.md).
 
 | Issue | Type | Task coverage | Blocked by |
 | --- | --- | --- | --- |

@@ -25,8 +25,8 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 
 ## Workflow follow-up
 
-- Task 1.4 evidence (2026-12-04): [Neon rehearsal procedure](../../../docs/deployment/recovery-rehearsal.md)
-  and [sanitized stage results](../../../docs/deployment/evidence/api-62/recovery-2026-12-04.json).
+- Task 1.4 evidence (2026-12-04): [Neon rehearsal procedure](../../../../docs/deployment/recovery-rehearsal.md)
+  and [sanitized stage results](../../../../docs/deployment/evidence/api-62/recovery-2026-12-04.json).
   Real HTTP/Socket.IO produced a mixed quiz and durable report in an isolated test
   project; PostgreSQL 18.7 dump/restore into an empty destination and fresh-API
   owner retrieval/foreign-owner denial pass. Production was not changed. The maintainer chose to retain the test project and private backup for now;
@@ -34,7 +34,7 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
   tasks 1.1–1.3 pending; their subsequent verification is recorded below. Full
   pilot archival remains pending.
 
-- Published issue tracking: [#62](https://github.com/CusmaLinux/robinhoot/issues/62) — 1.1–1.4; [#63](https://github.com/CusmaLinux/robinhoot/issues/63) — 2.1–2.2; [#64](https://github.com/CusmaLinux/robinhoot/issues/64) — 2.3–2.4; [#65](https://github.com/CusmaLinux/robinhoot/issues/65) — 3.1–3.2; [#66](https://github.com/CusmaLinux/robinhoot/issues/66) — 3.3–3.4. See [issue map](../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
+- Published issue tracking: [#62](https://github.com/CusmaLinux/robinhoot/issues/62) — 1.1–1.4; [#63](https://github.com/CusmaLinux/robinhoot/issues/63) — 2.1–2.2; [#64](https://github.com/CusmaLinux/robinhoot/issues/64) — 2.3–2.4; [#65](https://github.com/CusmaLinux/robinhoot/issues/65) — 3.1–3.2; [#66](https://github.com/CusmaLinux/robinhoot/issues/66) — 3.3–3.4. See [issue map](../../../../docs/mvp-issue-map.md) for blockers and classification. Issue creation does not complete these tasks.
 
 - Review the implemented diff and acceptance evidence before archiving this change.
 - Archive after API implementation/verification and documented contract handoff, then confirm its requirements are present in main specs; UI completion is tracked separately.
@@ -45,8 +45,8 @@ Work one tested behavior at a time: failing test, minimal implementation, then r
 ## Issue #63 local preparation (2026-12-02)
 
 Task 2.1 has local contract/test evidence in
-[the origin handoff](../../../docs/contracts/separate-ui-origins.md) and
-[verification record](../../../docs/deployment/evidence/api-63/README.md).
+[the origin handoff](../../../../docs/contracts/separate-ui-origins.md) and
+[verification record](../../../../docs/deployment/evidence/api-63/README.md).
 Task 2.2 remains pending for its deployed acceptance gate: local configured,
 disallowed, null, absent-Origin, polling, direct WebSocket and polling-upgrade
 checks pass, and the 2026-12-04 public transport probe now passes after #84/v0.1.1.
@@ -56,7 +56,7 @@ No #62, #64–66 or predecessor-archival task is completed by this work.
 ## Issue #62 preflight verification — 2026-12-04
 
 Tasks 1.1–1.4 are complete; see the
-[verification record](../../../docs/deployment/evidence/api-62/README.md).
+[verification record](../../../../docs/deployment/evidence/api-62/README.md).
 The predecessor was reviewed, synced into main `quiz-question-formats`, and
 archived as `2026-12-04-add-question-media-and-true-false`. Pilot demand is one
 simultaneous classroom with 30 players, not the provisional three-room target.
@@ -78,7 +78,7 @@ change and #63–66 remain separate and open.
 ## Issue #63 deployed acceptance — 2026-12-04
 
 Task 2.2 is complete. Following explicit maintainer approval for bounded synthetic
-writes, [authenticated deployed evidence](../../../docs/deployment/evidence/api-63/authenticated-2026-12-04.json)
+writes, [authenticated deployed evidence](../../../../docs/deployment/evidence/api-63/authenticated-2026-12-04.json)
 passes against Render v0.1.2 for polling, direct WebSocket and verified
 polling-to-WebSocket upgrade. Exact-origin HTTP authentication, owned quiz/room,
 host/guest events, private receipt restoration/replay and owner cancellation
@@ -87,14 +87,14 @@ UNAUTHORIZED/FORBIDDEN checks. The refreshed credential-free transport probe
 also passes configured/disallowed/absent-Origin policy at the same revision.
 One synthetic account and one quiz remain by approval; all three rooms were
 cancelled, with no reports, deletions, credential reuse or provider changes.
-See [scope and verification](../../../docs/deployment/evidence/api-63/README.md).
+See [scope and verification](../../../../docs/deployment/evidence/api-63/README.md).
 Node transport evidence does not claim browser/UI acceptance, classroom capacity
 or failure recovery. Tasks 2.3–3.4 and #64–66 remain open; do not archive the pilot.
 
 
 ## Issue #64 isolated acceptance — 2026-12-04
 
-Tasks 2.3–2.4 are complete with [local staging evidence](../../../docs/deployment/evidence/api-64/README.md).
+Tasks 2.3–2.4 are complete with [local staging evidence](../../../../docs/deployment/evidence/api-64/README.md).
 Missing rooms return SESSION_UNAVAILABLE for restore/sync/answers on new or
 obsolete bound sockets. Retained closures preserve ROOM_CLOSED. Forced local
 PIN reuse cannot rebind old identities or secrets; cross-room authority remains
@@ -110,7 +110,7 @@ Capacity and final handoff remain tasks 3.1–3.4 / #65–66; do not archive the
 
 ## Issue #65 local workload preparation — 2026-12-04
 
-[Workload procedure and evidence](../../../docs/deployment/evidence/api-65/README.md)
+[Workload procedure and evidence](../../../../docs/deployment/evidence/api-65/README.md)
 cover a local thirty-player classroom and provisional three-room isolation,
 exact cutoff, useful outcomes, deterministic reports and resource/latency
 measurement. Same-source aggregate admission respects the 60/minute budget;
@@ -123,7 +123,7 @@ workload approval and record that deployed gate before closing #65. Tasks
 ## Issue #65 authorized deployed evidence — 2026-12-04
 
 The maintainer explicitly authorized the bounded Render workload after local
-preparation. [Actual deployed evidence](../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
+preparation. [Actual deployed evidence](../../../../docs/deployment/evidence/api-65/render-2026-12-04.json)
 passes correctness/isolation for one room of thirty and three rooms of thirty at
 v0.1.2/revision `3593ca1b6d7364a849bd78d441b177092783e3a2`. One room's answer
 p95 is 148.06 ms and admission p95 417.41 ms; every event group's p95 meets the
@@ -145,9 +145,9 @@ are superseded only for this completed bounded run.
 
 ## Issue #66 verified integration handoff — 2026-12-04
 
-Tasks 3.3–3.4 are complete from the [operator/integration handoff](../../../docs/contracts/pilot-handoff.md),
-[acceptance matrix](../../../docs/deployment/evidence/api-66/README.md) and
-[actual thirty-guest restoration rehearsal](../../../docs/deployment/evidence/api-66/rehearsal-2026-12-04.json).
+Tasks 3.3–3.4 are complete from the [operator/integration handoff](../../../../docs/contracts/pilot-handoff.md),
+[acceptance matrix](../../../../docs/deployment/evidence/api-66/README.md) and
+[actual thirty-guest restoration rehearsal](../../../../docs/deployment/evidence/api-66/rehearsal-2026-12-04.json).
 The local compiled API completes the mixed game after guest/host disconnect and
 restoration, preserves identity/private receipt/deadline/score and produces exact
 owned SQL history. The matrix links each API checkpoint to scoped build,
@@ -164,3 +164,14 @@ backup-copy retention remain explicit operational follow-up.
 All twelve API tasks now have evidence; final acceptance review and main-spec
 synchronization/archival remain separate. This change is not archived by #66.
 Historical pending-gate notes above describe their original checkpoints.
+
+
+## Final acceptance and archival — 2026-12-04
+
+All twelve API tasks and their contract evidence were reviewed against merged
+PR #91 and predecessor main specs. The three classroom-pilot requirements are
+synced to the [main specification](../../../specs/classroom-pilot/spec.md).
+See the [final closure review](../../../../docs/deployment/evidence/api-66/closure-2026-12-04.md)
+for the evidence, accepted limits and independent UI acceptance. This change is
+archived; earlier pending-gate notes above retain their historical meaning.
+Archival does not deploy the current source or close separate epic/follow-up issues.
