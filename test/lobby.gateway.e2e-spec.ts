@@ -759,6 +759,46 @@ describe('Lobby Socket.IO transport', () => {
     const retry = await ack<FinishedGame>(host, 'host.finish', command);
     expect(retry).toMatchObject({ ok: true, data: { report: row.document } });
   });
+  it('finishes live after owned history deletion during a lost save acknowledgement', async () => {
+    const { host, guest, command } = await finalReveal();
+    const repository = app.get<ReportRepositoryPort>(REPORT_REPOSITORY_PORT);
+    const save = repository.saveOnce.bind(
+      repository,
+    ) as ReportRepositoryPort['saveOnce'];
+    jest
+      .spyOn(repository, 'saveOnce')
+      .mockImplementationOnce(async (report) => {
+        await save(report);
+        throw new Error('storage response lost');
+      });
+    expect(await ack(host, 'host.finish', command)).toMatchObject({
+      ok: false,
+      error: { code: 'REPORT_SAVE_FAILED', retryable: true },
+    });
+    const path = `/reports/${room.roomId}`;
+    const original = await request(server)
+      .get(path)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    await request(server)
+      .delete(path)
+      .auth(token, { type: 'bearer' })
+      .expect(204);
+
+    const finishedEvent = new Promise<FinishedGame>((resolve) => {
+      guest.once('game.finished', resolve);
+    });
+    const finished = await ack<FinishedGame>(host, 'host.finish', command);
+    expect(finished).toMatchObject({
+      ok: true,
+      data: { phase: 'finished', report: original.body as unknown },
+    });
+    if (!finished.ok) throw new Error(finished.error.code);
+    expect(await finishedEvent).toEqual(finished.data);
+    expect(await ack(host, 'host.finish', command)).toEqual(finished);
+    await request(server).get(path).auth(token, { type: 'bearer' }).expect(404);
+  });
+
   it('coalesces live finish commands and rejects cancellation and answers while persistence is pending', async () => {
     const { host, guest, command, input } = await finalReveal();
     const repository = app.get<ReportRepositoryPort>(REPORT_REPOSITORY_PORT);
@@ -1255,6 +1295,10 @@ describe('Lobby Socket.IO transport', () => {
         .auth(credential, { type: 'bearer' })
         .expect(401);
     }
+    await request(server)
+      .delete(`/reports/${room.roomId}`)
+      .auth(credential, { type: 'bearer' })
+      .expect(401);
   }
 
   it('expires finished live credentials without changing owned history or cancelling completion', async () => {

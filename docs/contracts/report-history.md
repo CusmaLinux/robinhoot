@@ -110,8 +110,8 @@ timers. Cleanup does not emit cancellation or delete PostgreSQL reports. Old liv
 restore, sync and answer operations return `SESSION_UNAVAILABLE`; expired room
 credentials cannot be promoted to history access. See [session availability](session-availability.md).
 An owner can create a fresh room after cleanup. Restart drops live rooms earlier;
-only stored reports survive. Durable report deletion/retention is a separate
-operational policy to settle before the professor pilot.
+only stored reports survive. See [owned report deletion](report-deletion/README.md) for the HTTP contract,
+retention and effect on finished live results.
 
 ## Acceptance evidence and UI handoff
 

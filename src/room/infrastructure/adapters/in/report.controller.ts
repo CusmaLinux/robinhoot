@@ -1,7 +1,10 @@
 import { GameReportDto } from './report-response.dto';
 import {
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
   NotFoundException,
   Param,
@@ -10,6 +13,7 @@ import {
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -18,8 +22,8 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../../../auth/infrastructure/adapters/in/current-user.decorator';
 import type { CurrentUserData } from '../../../../auth/infrastructure/adapters/in/current-user.decorator';
-import { READ_REPORTS_PORT } from '../../../application/ports/in/read-reports.use-case';
-import type { ReadReportsPort } from '../../../application/ports/in/read-reports.use-case';
+import { REPORT_HISTORY_USE_CASE } from '../../../application/ports/in/report-history.use-case';
+import type { ReportHistoryUseCase } from '../../../application/ports/in/report-history.use-case';
 
 @ApiTags('reports')
 @ApiBearerAuth()
@@ -30,7 +34,8 @@ import type { ReadReportsPort } from '../../../application/ports/in/read-reports
 @Controller('reports')
 export class ReportController {
   constructor(
-    @Inject(READ_REPORTS_PORT) private readonly reports: ReadReportsPort,
+    @Inject(REPORT_HISTORY_USE_CASE)
+    private readonly reports: ReportHistoryUseCase,
   ) {}
 
   @Get()
@@ -41,7 +46,7 @@ export class ReportController {
   @ApiOkResponse({
     type: [GameReportDto],
     description:
-      'Version-1 report documents; empty array when no owned reports exist.',
+      'Version-1 or version-2 report documents; empty array when no owned reports exist.',
   })
   list(@CurrentUser() user: CurrentUserData) {
     return this.reports.list(user.userId);
@@ -66,12 +71,32 @@ export class ReportController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     const report = await this.reports.read(user.userId, id.toLowerCase());
-    if (!report)
-      throw new NotFoundException({
-        statusCode: 404,
-        code: 'REPORT_NOT_FOUND',
-        message: 'Report not found',
-      });
+    if (!report) throw this.notFound();
     return report;
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Permanently remove an owned report from history' })
+  @ApiNoContentResponse({ description: 'The saved report was deleted.' })
+  @ApiBadRequestResponse({ description: 'Report ID must be a UUID.' })
+  @ApiNotFoundResponse({
+    description:
+      'Report is missing, already deleted or belongs to another account.',
+  })
+  async delete(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    const deleted = await this.reports.delete(user.userId, id.toLowerCase());
+    if (!deleted) throw this.notFound();
+  }
+
+  private notFound() {
+    return new NotFoundException({
+      statusCode: 404,
+      code: 'REPORT_NOT_FOUND',
+      message: 'Report not found',
+    });
   }
 }

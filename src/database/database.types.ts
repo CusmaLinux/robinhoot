@@ -31,5 +31,5 @@ export interface QuizzesTable {
 export interface ReportsTable {
   room_id: string;
   owner_id: string;
-  document: ColumnType<GameReport, string, never>;
+  document: ColumnType<GameReport | null, string, null>;
 }
