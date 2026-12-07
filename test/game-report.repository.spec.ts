@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { Kysely, PostgresDialect, sql } from 'kysely';
+import { Kysely, PostgresDialect, sql, type NotNull } from 'kysely';
 import { Pool } from 'pg';
 import type { Database } from '../src/database/database.types';
 import { ReportKyselyAdapter } from '../src/room/infrastructure/adapters/out/report.kysely.adapter';
@@ -10,6 +10,7 @@ describe('Immutable report persistence (dedicated PostgreSQL)', () => {
   let db: Kysely<Database>;
   let repository: ReportKyselyAdapter;
   const roomId = randomUUID();
+  const deletedRoomId = randomUUID();
   beforeAll(() => {
     if (!process.env.DB_NAME?.endsWith('_test'))
       throw new Error('Explicit *_test database required');
@@ -28,7 +29,10 @@ describe('Immutable report persistence (dedicated PostgreSQL)', () => {
   });
   afterAll(async () => {
     if (db) {
-      await db.deleteFrom('reports').where('room_id', '=', roomId).execute();
+      await db
+        .deleteFrom('reports')
+        .where('room_id', 'in', [roomId, deletedRoomId])
+        .execute();
       await db.destroy();
     }
   });
@@ -75,6 +79,8 @@ describe('Immutable report persistence (dedicated PostgreSQL)', () => {
       await db
         .selectFrom('reports')
         .select('document')
+        .where('document', 'is not', null)
+        .$narrowType<{ document: NotNull }>()
         .where('room_id', '=', roomId)
         .executeTakeFirstOrThrow()
     ).document;
@@ -101,11 +107,46 @@ describe('Immutable report persistence (dedicated PostgreSQL)', () => {
     expect(stored).toEqual(original);
     expect(Object.isFrozen(stored.standings[0])).toBe(true);
   }, 10_000);
+  it('clears only the owned document when deletion and finalization race', async () => {
+    const room = {
+      ...completedRoom(),
+      roomId: deletedRoomId,
+      host: { ownerId: randomUUID() },
+    };
+    const report = buildGameReport(room, '2026-10-27T01:00:00.000Z');
+    await repository.saveOnce(report);
+
+    const [saved, first, second] = await Promise.all([
+      repository.saveOnce(report),
+      repository.deleteOwned(report.ownerId, report.id),
+      repository.deleteOwned(report.ownerId, report.id),
+    ]);
+    expect(saved).toEqual(report);
+    expect([first, second].sort()).toEqual([false, true]);
+    expect(
+      await db
+        .selectFrom('reports')
+        .selectAll()
+        .where('room_id', '=', report.id)
+        .executeTakeFirst(),
+    ).toEqual({
+      room_id: report.id,
+      owner_id: report.ownerId,
+      document: null,
+    });
+    await expect(
+      repository.saveOnce({ ...report, ownerId: randomUUID() }),
+    ).rejects.toThrow();
+    expect(await repository.listOwned(report.ownerId)).toEqual([]);
+  });
+
   it('does not return or replace another owner report on a room collision', async () => {
     const original = (
       await db
         .selectFrom('reports')
         .select('document')
+        .where('document', 'is not', null)
+        .$narrowType<{ document: NotNull }>()
         .where('room_id', '=', roomId)
         .executeTakeFirstOrThrow()
     ).document;

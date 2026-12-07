@@ -101,6 +101,38 @@ describe('Owned report history HTTP', () => {
       .expect(200);
     expect(response.body).toEqual([report]);
   });
+  it('deletes owned history once and keeps finish replay out of history', async () => {
+    const path = `/reports/${report.id}`;
+    const repository = app.get<ReportRepositoryPort>(REPORT_REPOSITORY_PORT);
+    const otherId = randomUUID();
+    await repository.saveOnce({ ...report, id: otherId, roomId: otherId });
+
+    const deleted = await request(server)
+      .delete(path)
+      .auth(token, { type: 'bearer' })
+      .expect(204);
+    expect(deleted.text).toBe('');
+
+    expect(await repository.saveOnce(report)).toEqual(report);
+    await request(server).get(path).auth(token, { type: 'bearer' }).expect(404);
+    const repeated = await request(server)
+      .delete(path)
+      .auth(token, { type: 'bearer' })
+      .expect(404);
+    expect(repeated.body).toEqual({
+      statusCode: 404,
+      code: 'REPORT_NOT_FOUND',
+      message: 'Report not found',
+    });
+    const remaining = await request(server)
+      .get('/reports')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(remaining.body).toEqual([
+      { ...report, id: otherId, roomId: otherId },
+    ]);
+  });
+
   it('reopens the original owned report document', async () => {
     const response = await request(server)
       .get(`/reports/${report.id}`)
@@ -148,6 +180,19 @@ describe('Owned report history HTTP', () => {
         .auth(foreign, { type: 'bearer' })
         .expect(404);
       expect(denied.body).toEqual(missing.body);
+      const deniedDelete = await request(server)
+        .delete(`/reports/${report.id}`)
+        .auth(foreign, { type: 'bearer' })
+        .expect(404);
+      const missingDelete = await request(server)
+        .delete(`/reports/${randomUUID()}`)
+        .auth(foreign, { type: 'bearer' })
+        .expect(404);
+      expect(deniedDelete.body).toEqual(missingDelete.body);
+      await request(server)
+        .get(`/reports/${report.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
     },
   );
   it.each(['/reports', '/reports/00000000-0000-4000-8000-000000000000'])(
@@ -162,6 +207,17 @@ describe('Owned report history HTTP', () => {
       .auth(token, { type: 'bearer' })
       .expect(400);
   });
+  it('requires an account token and a valid UUID for deletion', async () => {
+    await request(server).delete(`/reports/${report.id}`).expect(401);
+    await request(server)
+      .delete(`/reports/${report.id}`)
+      .auth('invalid-token', { type: 'bearer' })
+      .expect(401);
+    await request(server)
+      .delete('/reports/not-a-uuid')
+      .auth(token, { type: 'bearer' })
+      .expect(400);
+  });
   it('rejects revoked account access to report history', async () => {
     await request(server)
       .post('/auth/logout')
@@ -173,6 +229,10 @@ describe('Owned report history HTTP', () => {
       .expect(401);
     await request(server)
       .get(`/reports/${report.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(401);
+    await request(server)
+      .delete(`/reports/${report.id}`)
       .auth(token, { type: 'bearer' })
       .expect(401);
   });
@@ -196,13 +256,13 @@ describe('Owned report history HTTP', () => {
     ]);
   });
 
-  it('reopens committed image metadata after source deletion and a fresh backend instance', async () => {
+  it('keeps committed history and report deletion across backend instances', async () => {
     const credentials = {
       email: `history-restart-${randomUUID()}@example.com`,
       password: 'TestPassword123!',
     };
     const first = await createTestApp({ validation: true });
-    let second: Awaited<ReturnType<typeof createTestApp>> | undefined;
+    let reopened: Awaited<ReturnType<typeof createTestApp>> | undefined;
     let ownerId: string | undefined;
     let committed: GameReport | undefined;
     try {
@@ -259,8 +319,8 @@ describe('Owned report history HTTP', () => {
         .auth(accountToken, { type: 'bearer' })
         .expect(204);
       await first.app.close();
-      second = await createTestApp({ validation: true });
-      const secondServer = second.app.getHttpServer() as Server;
+      reopened = await createTestApp({ validation: true });
+      const secondServer = reopened.app.getHttpServer() as Server;
       expect(
         (
           await request(secondServer)
@@ -277,8 +337,25 @@ describe('Owned report history HTTP', () => {
             .expect(200)
         ).body,
       ).toEqual([committed]);
+      await request(secondServer)
+        .delete(`/reports/${id}`)
+        .auth(accountToken, { type: 'bearer' })
+        .expect(204);
+      await destroyTestApp(reopened.app, reopened.db);
+      reopened = undefined;
+
+      reopened = await createTestApp({ validation: true });
+      const thirdServer = reopened.app.getHttpServer() as Server;
+      await request(thirdServer)
+        .get(`/reports/${id}`)
+        .auth(accountToken, { type: 'bearer' })
+        .expect(404);
+      await request(thirdServer)
+        .get('/reports')
+        .auth(accountToken, { type: 'bearer' })
+        .expect(200, []);
     } finally {
-      const cleanup = second ?? first;
+      const cleanup = reopened ?? first;
       if (committed)
         await cleanup.db
           .deleteFrom('reports')
@@ -294,7 +371,7 @@ describe('Owned report history HTTP', () => {
           .where('id', '=', ownerId)
           .execute();
       }
-      if (second) await destroyTestApp(second.app, second.db);
+      if (reopened) await destroyTestApp(reopened.app, reopened.db);
       await destroyTestApp(first.app, first.db);
     }
   });
@@ -317,6 +394,9 @@ describe('Owned report history HTTP', () => {
     expect(document.paths['/reports/{id}'].get?.responses).toHaveProperty(
       '404',
     );
+    expect(
+      Object.keys(document.paths['/reports/{id}'].delete?.responses ?? {}),
+    ).toEqual(['204', '400', '401', '404']);
     const questionSchema =
       document.components?.schemas?.ReportQuestionSnapshotDto;
     expect(questionSchema).toMatchObject({
