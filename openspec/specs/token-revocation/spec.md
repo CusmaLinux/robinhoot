@@ -28,7 +28,7 @@ Every protected HTTP request SHALL look up the account identified by the verifie
 - **THEN** the API returns 401 with message Unauthorized
 
 ### Requirement: Account-wide logout revocation
-A successful authenticated logout SHALL increment the account's token_version by one. All tokens issued with the previous version SHALL subsequently fail protected HTTP authentication. A later login SHALL issue a token with the new version.
+A successful authenticated logout SHALL increment the account's token_version by one. All tokens issued with the previous version SHALL subsequently fail protected HTTP authentication, and renewal credentials carrying that version SHALL fail renewal. A later login SHALL issue a token with the new version.
 
 #### Scenario: Revoke multiple issued tokens
 - **GIVEN** an account has two current tokens with the same version

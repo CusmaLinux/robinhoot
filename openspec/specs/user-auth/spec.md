@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Describe the existing HTTP registration, login, and logout contract that API consumers use before the MVP quiz and live-game features are implemented.
+Describe HTTP account registration, bearer login, renewable teacher browser sessions, and logout.
 
 ## Requirements
 
@@ -62,3 +62,43 @@ POST /auth/logout SHALL identify the account from the validated bearer token, in
 - **GIVEN** no bearer token is supplied
 - **WHEN** the client posts to /auth/logout
 - **THEN** the API returns 401 with message Unauthorized
+
+### Requirement: Renewable teacher browser sessions
+Login with a boolean rememberMe and an allowed Origin SHALL issue a secure, HTTP-only, partitioned renewal cookie. Login without rememberMe SHALL keep the bearer-only response.
+
+#### Scenario: Choose session mode
+- **GIVEN** a teacher signs in and supplies rememberMe
+- **WHEN** the API creates the session
+- **THEN** false selects a browser-session cookie, 60-minute idle limit, and 12-hour absolute limit
+- **AND** true selects a persistent cookie, seven-day idle limit, and 30-day absolute limit
+- **AND** the persistent cookie expires at the absolute deadline measured from login
+
+#### Scenario: Renew during active use
+- **GIVEN** the teacher has an active browser session with a current renewal cookie
+- **WHEN** the client posts to /auth/refresh from an allowed Origin
+- **THEN** the API issues a fresh access token, returns the existing absolute deadline, and rotates the cookie
+
+#### Scenario: Concurrent renewal
+- **GIVEN** overlapping refresh requests present the same current cookie
+- **WHEN** PostgreSQL applies the rotation
+- **THEN** one request receives a new cookie and the other receives 401 without replacing or clearing it
+
+#### Scenario: Reject an expired session
+- **GIVEN** either session deadline has passed
+- **WHEN** the client attempts renewal or presents its session-bound access token
+- **THEN** authorization fails even if the access token's JWT expiry has yet to pass
+
+#### Scenario: Extend the idle deadline during active use
+- **GIVEN** the teacher has an active renewable session
+- **WHEN** the API authenticates a session-bound access token or renews the session
+- **THEN** the idle deadline advances by the mode's idle limit, capped at the original absolute deadline
+
+#### Scenario: Reject an untrusted origin
+- **GIVEN** Origin is missing or outside the exact configured allowlist
+- **WHEN** a client requests browser-session login, renewal, or cookie logout
+- **THEN** the API returns 403
+
+#### Scenario: Cookie logout after access expiry
+- **GIVEN** the access token has expired and the renewal cookie is current
+- **WHEN** the client posts to /auth/session/logout from an allowed Origin
+- **THEN** the API returns 200, expires the cookie, and revokes the account's prior access tokens and renewal credentials across devices

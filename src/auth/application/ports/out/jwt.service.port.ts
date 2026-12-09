@@ -3,6 +3,7 @@ export interface JwtPayload {
   email: string;
   roles: string[];
   tokenVersion: number;
+  sessionId?: string;
   iat?: number;
   exp?: number;
 }

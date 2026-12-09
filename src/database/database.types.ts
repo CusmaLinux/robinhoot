@@ -17,6 +17,17 @@ export interface Database {
   reports: ReportsTable;
   users: UsersTable;
   quizzes: QuizzesTable;
+  teacher_sessions: TeacherSessionsTable;
+}
+
+export interface TeacherSessionsTable {
+  id: string;
+  user_id: string;
+  token_version: number;
+  refresh_hash: string;
+  remember_me: boolean;
+  idle_expires_at: Date;
+  absolute_expires_at: Date;
 }
 
 export interface QuizzesTable {

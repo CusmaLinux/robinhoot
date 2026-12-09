@@ -4,6 +4,7 @@ import type { JwtServicePort } from '../ports/out/jwt.service.port';
 import type { UserRepositoryPort } from '../ports/out/user.repository.port';
 import { UserEntity } from '../../domain/entities/user.entity';
 import type { UserRole } from '../../domain/value-objects/user-role';
+import type { TeacherSessionRepositoryPort } from '../ports/out/teacher-session.repository.port';
 
 describe('ValidateTokenService', () => {
   let validateTokenService: ValidateTokenService;
@@ -42,6 +43,12 @@ describe('ValidateTokenService', () => {
     validateTokenService = new ValidateTokenService(
       mockJwtService,
       mockUserRepository,
+      {
+        create: jest.fn(),
+        rotate: jest.fn(),
+        touch: jest.fn(),
+        revokeAccount: jest.fn(),
+      } satisfies TeacherSessionRepositoryPort,
     );
   });
 

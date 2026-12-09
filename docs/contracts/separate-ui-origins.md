@@ -32,7 +32,9 @@ HTTP CORS controls browser response access: disallowed requests receive no
 promised HTTP 403. Allowed responses reflect the exact origin, include
 `Access-Control-Allow-Credentials: true` and vary by Origin. Login preflight
 with POST and `content-type,authorization` succeeds with 204. Bearer
-credentials are explicit headers; this policy introduces no cookie login.
+credentials are explicit headers. Browser-session login, refresh, and
+cookie logout also enforce the exact allowed Origin at the route. See
+the [teacher session contract](authentication.md#browser-origin-and-storage).
 
 The gateway uses the same list plus Engine.IO `allowRequest`. A disallowed
 initial polling handshake returns 403 and

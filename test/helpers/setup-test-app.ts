@@ -20,6 +20,7 @@ export async function createTestApp(
     lobbyRuntime?: LobbyRuntimePort;
     questionRuntime?: QuestionRuntimePort;
     cors?: NestApplicationOptions['cors'];
+    maxConnections?: number;
   } = {},
 ): Promise<{
   app: INestApplication;
@@ -32,7 +33,7 @@ export async function createTestApp(
     user: process.env.DB_USER || 'postgres',
     password: process.env.DB_PASSWORD || 'postgres',
     port: parseInt(process.env.DB_PORT || '5432', 10),
-    max: 1,
+    max: options.maxConnections ?? 1,
   });
 
   const db = new Kysely<Database>({

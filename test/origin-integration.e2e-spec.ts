@@ -5,6 +5,7 @@ import type {
   QuestionState,
 } from '../src/room/domain/live-question';
 import type { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import type { Kysely } from 'kysely';
 import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -216,7 +217,7 @@ describe('Separate UI HTTP and live integration', () => {
       const login = await request(server)
         .post('/auth/login')
         .set('Origin', UI)
-        .send(credentials)
+        .send({ ...credentials, rememberMe: false })
         .expect(200);
       expect(login.headers['access-control-allow-origin']).toBe(UI);
       const token = (login.body as { accessToken: string }).accessToken;
@@ -259,7 +260,7 @@ describe('Separate UI HTTP and live integration', () => {
         .expect(201);
       expect(creation.headers['access-control-allow-origin']).toBe(UI);
       const room = creation.body as { roomId: string; pin: string };
-      const host = await connect({ token }, UI, transports);
+      let host = await connect({ token }, UI, transports);
       const guest = await connect({}, UI, transports);
       if (transports.length === 2) {
         for (const client of [host, guest]) {
@@ -326,6 +327,51 @@ describe('Separate UI HTTP and live integration', () => {
         serverNow: expect.any(Number) as number,
       });
       expect(started.data).not.toHaveProperty('correctOptionIds');
+      const jwt = app.get(JwtService);
+      const { exp, iat, ...claims } = jwt.decode<{ iat: number; exp: number }>(
+        token,
+      );
+      const expiredHost = await connect(
+        {
+          token: jwt.sign({ ...claims, iat: iat - (exp - iat) - 1 }),
+        },
+        UI,
+        transports,
+      );
+      expect(
+        await ack(expiredHost, 'host.bind', { roomId: room.roomId }),
+      ).toMatchObject({ ok: false, error: { code: 'UNAUTHORIZED' } });
+      expiredHost.disconnect();
+      await request(server)
+        .post('/auth/refresh')
+        .set('Origin', UI)
+        .set('Cookie', `__Host-robinhoot-refresh=${joined.data.credential}`)
+        .expect(401);
+      const cookies: unknown = login.headers['set-cookie'];
+      if (!Array.isArray(cookies) || typeof cookies[0] !== 'string')
+        throw new Error('Missing renewal cookie');
+      const renewal = await request(server)
+        .post('/auth/refresh')
+        .set('Origin', UI)
+        .set('Cookie', cookies[0].split(';', 1)[0])
+        .expect(200);
+      const renewedHost = await connect(
+        { token: (renewal.body as { accessToken: string }).accessToken },
+        UI,
+        transports,
+      );
+      expect(
+        await ack(renewedHost, 'host.bind', { roomId: room.roomId }),
+      ).toMatchObject({
+        ok: true,
+        data: {
+          revision: started.data.revision,
+          questionId,
+          deadline: started.data.deadline,
+        },
+      });
+      host.disconnect();
+      host = renewedHost;
       const input = {
         roomId: room.roomId,
         questionId,
