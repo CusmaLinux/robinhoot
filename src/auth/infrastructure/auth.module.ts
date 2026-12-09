@@ -17,13 +17,17 @@ import { LOGOUT_USE_CASE_PORT } from '../application/ports/in/logout.use-case';
 import { JWT_SERVICE_PORT } from '../application/ports/out/jwt.service.port';
 import { BCRYPT_SERVICE_PORT } from '../application/ports/out/bcrypt.service.port';
 import { USER_REPOSITORY_PORT } from '../application/ports/out/user.repository.port';
+import { TeacherSessionService } from '../application/services/teacher-session.service';
+import { TeacherSessionKyselyAdapter } from './adapters/out/teacher-session.kysely.adapter';
+import { TEACHER_SESSION_REPOSITORY_PORT } from '../application/ports/out/teacher-session.repository.port';
+import { ACCESS_TOKEN_SECONDS } from '../domain/teacher-session';
 
 @Global()
 @Module({
   imports: [
     JwtModule.register({
       secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '15m' },
+      signOptions: { expiresIn: ACCESS_TOKEN_SECONDS },
     }),
   ],
   controllers: [AuthController],
@@ -33,6 +37,7 @@ import { USER_REPOSITORY_PORT } from '../application/ports/out/user.repository.p
     RegisterService,
     ValidateTokenService,
     LogoutService,
+    TeacherSessionService,
     // Port tokens (useExisting maps Symbol → Service class for @Inject resolution)
     { provide: LOGIN_USE_CASE_PORT, useExisting: LoginService },
     { provide: REGISTER_USE_CASE_PORT, useExisting: RegisterService },
@@ -41,6 +46,10 @@ import { USER_REPOSITORY_PORT } from '../application/ports/out/user.repository.p
       useExisting: ValidateTokenService,
     },
     { provide: LOGOUT_USE_CASE_PORT, useExisting: LogoutService },
+    {
+      provide: TEACHER_SESSION_REPOSITORY_PORT,
+      useClass: TeacherSessionKyselyAdapter,
+    },
     // Outbound port → adapter bindings
     {
       provide: JWT_SERVICE_PORT,

@@ -10,6 +10,7 @@ import { AppModule } from './app.module';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { trustProxyHops } from './runtime.config';
 import { corsOptions } from './cors.config';
+import { TEACHER_REFRESH_COOKIE } from './auth/infrastructure/adapters/in/teacher-session.cookie';
 
 async function bootstrap() {
   const jwtSecret = process.env.JWT_SECRET;
@@ -71,6 +72,11 @@ async function bootstrap() {
       .setVersion('0.1')
       .addTag('robinhoot')
       .addBearerAuth()
+      .addCookieAuth(
+        TEACHER_REFRESH_COOKIE,
+        { type: 'apiKey' },
+        'teacherRefresh',
+      )
       .build();
 
     const documentFactory = () => SwaggerModule.createDocument(app, config);

@@ -28,7 +28,7 @@ Successful login SHALL issue an HS256-signed access token using the configured s
 - **THEN** its token contains those account claims, issued/expiry timestamps 900 seconds apart, and an HS256 signature
 
 ### Requirement: Issued access token expiry
-The API SHALL reject expired issued access tokens on protected HTTP handlers with 401 and message Unauthorized. A nonexpired token SHALL still require successful signature, existing-account, and token-version validation before authentication succeeds.
+The API SHALL reject expired issued access tokens on protected HTTP handlers with 401 and message Unauthorized. A nonexpired token SHALL still require successful signature, existing-account, and token-version validation before authentication succeeds. Tokens issued for renewable sessions SHALL additionally require an active session.
 
 #### Scenario: Expired access token
 - **GIVEN** an issued token's exp is in the past
@@ -36,6 +36,6 @@ The API SHALL reject expired issued access tokens on protected HTTP handlers wit
 - **THEN** the API returns 401 with message Unauthorized
 
 #### Scenario: Nonexpired current token
-- **GIVEN** a correctly signed nonexpired token identifies an existing account with a matching token version
+- **GIVEN** a correctly signed nonexpired token identifies an existing account with a matching token version and any associated session is active
 - **WHEN** the client supplies it to a protected HTTP handler
 - **THEN** authentication succeeds and any applicable role requirements are evaluated

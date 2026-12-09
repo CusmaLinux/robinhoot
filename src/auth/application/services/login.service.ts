@@ -3,6 +3,7 @@ import type {
   LoginUseCasePort,
   LoginInput,
   LoginOutput,
+  TeacherSessionGrant,
 } from '../ports/in/login.use-case';
 import type { UserRepositoryPort } from '../ports/out/user.repository.port';
 import { USER_REPOSITORY_PORT } from '../ports/out/user.repository.port';
@@ -10,6 +11,7 @@ import type { BcryptServicePort } from '../ports/out/bcrypt.service.port';
 import { BCRYPT_SERVICE_PORT } from '../ports/out/bcrypt.service.port';
 import type { JwtServicePort } from '../ports/out/jwt.service.port';
 import { JWT_SERVICE_PORT } from '../ports/out/jwt.service.port';
+import { TeacherSessionService } from './teacher-session.service';
 
 @Injectable()
 export class LoginService implements LoginUseCasePort {
@@ -19,9 +21,10 @@ export class LoginService implements LoginUseCasePort {
     @Inject(BCRYPT_SERVICE_PORT)
     private readonly bcryptService: BcryptServicePort,
     @Inject(JWT_SERVICE_PORT) private readonly jwtService: JwtServicePort,
+    private readonly sessions: TeacherSessionService,
   ) {}
 
-  async execute(input: LoginInput): Promise<LoginOutput> {
+  async execute(input: LoginInput): Promise<LoginOutput | TeacherSessionGrant> {
     const user = await this.userRepository.findByEmail(input.email);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -34,6 +37,9 @@ export class LoginService implements LoginUseCasePort {
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
+
+    if (input.rememberMe !== undefined)
+      return this.sessions.start(user, input.rememberMe);
 
     const accessToken = this.jwtService.sign({
       sub: user.id,

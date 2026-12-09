@@ -5,6 +5,7 @@ import type { BcryptServicePort } from '../ports/out/bcrypt.service.port';
 import type { JwtServicePort } from '../ports/out/jwt.service.port';
 import { UserEntity } from '../../domain/entities/user.entity';
 import type { UserRole } from '../../domain/value-objects/user-role';
+import type { TeacherSessionService } from './teacher-session.service';
 
 describe('LoginService', () => {
   let loginService: LoginService;
@@ -43,6 +44,7 @@ describe('LoginService', () => {
       mockUserRepository,
       mockBcryptService,
       mockJwtService,
+      { start: jest.fn() } as unknown as TeacherSessionService,
     );
   });
 
