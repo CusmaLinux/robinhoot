@@ -36,7 +36,7 @@ existing bearer-token protection.
 
 ## Guest admission and private acknowledgement
 
-Emit `lobby.join` with exactly these three string fields:
+Emit `lobby.join` with these three string fields. When reCAPTCHA enforcement is enabled, also send the token described in the [public form contract](public-form-risk/README.md).
 
 ```js
 const guest = io(apiOrigin);

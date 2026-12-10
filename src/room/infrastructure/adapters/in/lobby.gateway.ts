@@ -1,3 +1,5 @@
+import { PUBLIC_FORM_VERIFIER } from '../../../../public-form-risk/application/verify-public-form';
+import type { PublicFormVerifier } from '../../../../public-form-risk/application/verify-public-form';
 import { FINISH_GAME_PORT } from '../../../application/ports/in/finish-game.use-case';
 import { liveOriginOptions } from '../../../../cors.config';
 import type { FinishGamePort } from '../../../application/ports/in/finish-game.use-case';
@@ -67,6 +69,7 @@ export class LobbyGateway {
     private readonly events: SocketLobbyEvents,
     @Inject(FINISH_GAME_PORT) private readonly completion: FinishGamePort,
     @Inject(LIVE_QUESTION_PORT) private readonly live: LiveQuestionPort,
+    @Inject(PUBLIC_FORM_VERIFIER) private readonly verifier: PublicFormVerifier,
   ) {
     this.limiter = new AdmissionLimiter(limits);
   }
@@ -208,13 +211,23 @@ export class LobbyGateway {
     @MessageBody() payload: unknown,
   ) {
     this.limiter.check(client.id, client.handshake.address);
+    const { recaptchaToken, ...input } = joinInput(payload);
+    await this.verifier.verify(
+      'room_join',
+      recaptchaToken,
+      client.handshake.headers.origin,
+    );
+    if (!client.connected)
+      throw new LobbyError(
+        'SESSION_REPLACED',
+        'Connection is no longer active',
+      );
     const bound = this.rooms.get(client);
     if (bound && bound.role !== 'guest')
       throw new LobbyError(
         'SESSION_ALREADY_BOUND',
         'Connection is already bound to a lobby actor',
       );
-    const input = joinInput(payload);
     const result = this.lobby.join({
       ...input,
       connectionId: client.id,

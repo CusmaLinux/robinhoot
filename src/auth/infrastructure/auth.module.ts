@@ -1,3 +1,4 @@
+import { PublicFormRiskModule } from '../../public-form-risk/infrastructure/public-form-risk.module';
 import { Module, Global } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './adapters/in/auth.controller';
@@ -25,6 +26,7 @@ import { ACCESS_TOKEN_SECONDS } from '../domain/teacher-session';
 @Global()
 @Module({
   imports: [
+    PublicFormRiskModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: ACCESS_TOKEN_SECONDS },
