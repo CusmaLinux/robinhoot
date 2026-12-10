@@ -27,6 +27,20 @@ The API SHALL require a successful Google assessment for the configured key. It 
 - **WHEN** a token is invalid, expired or reused, the action or hostname differs, the request origin is missing or disallowed, or the score falls below the configured threshold
 - **THEN** the API returns `RECAPTCHA_REJECTED` without executing the operation
 
+### Requirement: Separate local and production verification
+The local and production deployments SHALL use separate score-based website keys from the Robinhoot Google Cloud project, with domain verification enabled. Each API deployment SHALL allow the exact frontend origin for its environment.
+
+#### Scenario: Local frontend
+- **GIVEN** the UI runs at `http://localhost:5173`
+- **WHEN** the local API verifies a public form
+- **THEN** it uses the development key for `localhost` and accepts `http://localhost:5173` as the allowed origin
+
+#### Scenario: Production frontend
+- **GIVEN** the UI runs at `https://robinhoot-ui.pages.dev/`
+- **WHEN** the production API verifies a public form
+- **THEN** it uses the production key for `robinhoot-ui.pages.dev` and accepts only the exact browser origin `https://robinhoot-ui.pages.dev`
+- **AND** it rejects requests from `localhost` or with development-key tokens
+
 ### Requirement: Recoverable verification failure
 The API SHALL block protected operations when assessment is unavailable and return a recoverable Spanish message. Public errors SHALL exclude provider details, tokens, credentials and raw scores.
 
