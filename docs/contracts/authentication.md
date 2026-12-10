@@ -6,37 +6,21 @@ In an environment with reCAPTCHA enforcement enabled, login and registration als
 
 ## Operations
 
-| Operation | Authentication | Request | Successful response |
-| --- | --- | --- | --- |
-| `POST /auth/register` | Public | Email and 8–128-character password | 201 with `id` and `email`; no access token |
-| `POST /auth/login` | Public | Valid email, nonempty password, optional boolean `rememberMe` | 200 with `accessToken`. With either boolean value, also returns session metadata and sets the renewal cookie |
-| `POST /auth/refresh` | Renewal cookie and allowed Origin | Empty body | 200 with a fresh access token, session metadata, and the rotated cookie |
-| `POST /auth/logout` | `Authorization: Bearer <access-token>` | No account id or request body required | 200 with `success: true` |
-| `POST /auth/session/logout` | Renewal cookie and allowed Origin | Empty body | 200 with `success: true` and an expired cookie |
+| Operation                    | Authentication                         | Request                                                               | Successful response                                                                                          |
+| ---------------------------- | -------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/register`        | Public                                 | Email, 8–128-character password, and browser key in verification mode | 202 acknowledgement in verification mode                                                                     |
+| `POST /auth/register/resend` | Allowed Origin                         | Email and browser key                                                 | 202 acknowledgement                                                                                          |
+| `POST /auth/register/verify` | Allowed Origin and verification proof  | Email token and browser key                                           | 200 with a standard session grant and renewal cookie                                                         |
+| `POST /auth/login`           | Public                                 | Valid email, nonempty password, optional boolean `rememberMe`         | 200 with `accessToken`. With either boolean value, also returns session metadata and sets the renewal cookie |
+| `POST /auth/refresh`         | Renewal cookie and allowed Origin      | Empty body                                                            | 200 with a fresh access token, session metadata, and the rotated cookie                                      |
+| `POST /auth/logout`          | `Authorization: Bearer <access-token>` | No account id or request body required                                | 200 with `success: true`                                                                                     |
+| `POST /auth/session/logout`  | Renewal cookie and allowed Origin      | Empty body                                                            | 200 with `success: true` and an expired cookie                                                               |
 
 The `/api` path is the Swagger documentation UI in non-production bootstrap; it is not a prefix for the auth routes. Documentation is disabled by the normal production bootstrap. Response examples below describe actual behavior; TypeScript response interfaces alone do not guarantee complete generated OpenAPI response schemas.
 
-### Register and log in separately
+### Register and verify teacher email
 
-Registration request:
-
-```json
-{ "email": "alice@example.com", "password": "ExamplePassword123!" }
-```
-
-Registration success:
-
-```json
-{ "id": "<account-uuid>", "email": "alice@example.com" }
-```
-
-Send the same email/password fields to login. A successful login returns:
-
-```json
-{ "accessToken": "<signed-access-token>" }
-```
-
-Normal bootstrap rejects invalid input and unknown properties, including a caller-supplied `roles` field. Registration always assigns the user role. Login without `rememberMe` is the original bearer-only flow.
+See the [teacher email verification contract](teacher-email-verification.md) for pending registration, resend, activation, and the browser handoff. Local legacy mode returns 201 with the account id and email for development and test fixtures. Normal bootstrap rejects unknown fields, including caller-supplied roles. New registration assigns the user role. Login without `rememberMe` uses the bearer-only flow.
 
 ### Authenticate and log out
 
@@ -54,10 +38,10 @@ Either logout route increments the account's version and revokes prior access an
 
 The initial sizing assumes 20–60 minutes to build or revise a quiz and 45–60 minutes for a class period, including setup and transitions. These are planning estimates. The pilot contract documents room timing limits, including the 30-minute lobby deadline, but gives no authoring or class-duration telemetry. The one-hour standard idle window covers a typical break or class period, while the 12-hour cap covers a teaching day. Persistent mode tolerates a week between classes and requires a fresh password sign-in at least every 30 days. Its longer window increases exposure on an unattended device, so the option is unchecked by default and intended for a trusted browser profile. [Pilot handoff](pilot-handoff.md) · [OWASP session timeouts](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-expiration)
 
-| Mode | Login field | Idle limit | Absolute limit from login | After closing the browser |
-| --- | --- | --- | --- | --- |
-| Standard | `rememberMe: false` | 60 minutes | 12 hours | Session cookie expires with the browser session. Browser session-restore features can preserve session cookies |
-| Persistent | `rememberMe: true` | 7 days | 30 days | Cookie may survive reopening in the same browser profile and UI site until a server deadline, logout, or deletion by the browser |
+| Mode       | Login field         | Idle limit | Absolute limit from login | After closing the browser                                                                                                        |
+| ---------- | ------------------- | ---------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Standard   | `rememberMe: false` | 60 minutes | 12 hours                  | Session cookie expires with the browser session. Browser session-restore features can preserve session cookies                   |
+| Persistent | `rememberMe: true`  | 7 days     | 30 days                   | Cookie may survive reopening in the same browser profile and UI site until a server deadline, logout, or deletion by the browser |
 
 Both modes issue a 900-second bearer JWT. The API checks the account version and both session deadlines for each authenticated HTTP request or host socket event. A successful authentication, including refresh, slides the idle deadline up to the fixed absolute deadline. Browser reloads, UI-only edits, and incoming socket broadcasts have no direct effect on the server clock. Renew on demand from an active editor or live-game screen and on return to the app. Avoid background renewal or polling solely to keep an unattended session alive. Guests continue using their separate room credentials and recovery rules. [Live room recovery](active-game-recovery.md) · [Browser session-cookie behavior](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#expiresdate)
 
@@ -89,15 +73,16 @@ Verify both settings on the deployed origin pair before adopting UI #76, includi
 
 ## Errors and authorization
 
-| Condition | Status | Message field |
-| --- | --- | --- |
-| Invalid DTO fields or unknown input properties | 400 | Array of field validation messages |
-| Email already found during registration | 409 | `Email already in use` |
-| Unknown login email or incorrect password | 401 | `Invalid credentials` |
-| Missing/malformed/invalid/expired token, missing account, or token-version mismatch on protected handlers | 401 | `Unauthorized` |
-| Missing, malformed, replayed, expired, or revoked renewal credential | 401 | `Unauthorized` |
-| Missing or disallowed Origin on a browser-session operation | 403 | `Origin not allowed` |
-| Valid authentication but unmet declared handler role requirements | 403 | `Insufficient permissions` |
+| Condition                                                                                                 | Status | Message field                         |
+| --------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------- |
+| Invalid DTO fields or unknown input properties                                                            | 400    | Array of field validation messages    |
+| Reused, expired, or mismatched registration proof                                                         | 401    | `Unauthorized`                        |
+| Registration closed                                                                                       | 503    | `Teacher registration is unavailable` |
+| Unknown login email or incorrect password                                                                 | 401    | `Invalid credentials`                 |
+| Missing/malformed/invalid/expired token, missing account, or token-version mismatch on protected handlers | 401    | `Unauthorized`                        |
+| Missing, malformed, replayed, expired, or revoked renewal credential                                      | 401    | `Unauthorized`                        |
+| Missing or disallowed Origin on a browser-session operation                                               | 403    | `Origin not allowed`                  |
+| Valid authentication but unmet declared handler role requirements                                         | 403    | `Insufficient permissions`            |
 
 Typical protected-request error:
 

@@ -18,6 +18,18 @@ export interface Database {
   users: UsersTable;
   quizzes: QuizzesTable;
   teacher_sessions: TeacherSessionsTable;
+  pending_teacher_registrations: PendingTeacherRegistrationsTable;
+}
+
+export interface PendingTeacherRegistrationsTable {
+  email: string;
+  password_hash: string;
+  browser_key_hash: string;
+  token_hash: string;
+  token_expires_at: Date;
+  next_send_at: Date;
+  window_ends_at: Date;
+  send_count: number;
 }
 
 export interface TeacherSessionsTable {

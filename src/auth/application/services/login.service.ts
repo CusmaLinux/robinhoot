@@ -25,7 +25,12 @@ export class LoginService implements LoginUseCasePort {
   ) {}
 
   async execute(input: LoginInput): Promise<LoginOutput | TeacherSessionGrant> {
-    const user = await this.userRepository.findByEmail(input.email);
+    const canonicalEmail = input.email.toLowerCase();
+    const user =
+      (await this.userRepository.findByEmail(input.email)) ??
+      (canonicalEmail !== input.email
+        ? await this.userRepository.findByEmail(canonicalEmail)
+        : null);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }

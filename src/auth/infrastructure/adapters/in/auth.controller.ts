@@ -1,4 +1,12 @@
-import { Allow } from 'class-validator';
+import {
+  Allow,
+  IsEmail,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+import { TeacherVerificationService } from '../../../application/services/teacher-verification.service';
 import {
   PUBLIC_FORM_VERIFIER,
   PublicFormRiskError,
@@ -9,7 +17,10 @@ import type {
   PublicFormVerifier,
 } from '../../../../public-form-risk/application/verify-public-form';
 import {
+  ApiAcceptedResponse,
   ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiProperty,
   ApiBearerAuth,
   ApiCookieAuth,
   ApiForbiddenResponse,
@@ -22,6 +33,7 @@ import {
 import {
   Controller,
   Post,
+  BadRequestException,
   Body,
   HttpCode,
   HttpException,
@@ -30,6 +42,7 @@ import {
   Header,
   Req,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type {
@@ -77,12 +90,54 @@ class LoginRequest extends LoginInput {
   recaptchaToken?: unknown;
 }
 
+const proofPattern = /^[A-Za-z0-9_-]{43}$/;
+
 class RegisterRequest extends RegisterInput {
+  @ApiPropertyOptional({
+    description:
+      '32 random bytes encoded as base64url, required in verification mode.',
+  })
+  @ValidateIf((_input, value) => value !== undefined)
+  @IsString()
+  @Matches(proofPattern)
+  browserKey?: string;
+
   @Allow()
   @ApiPropertyOptional(tokenDocumentation)
   recaptchaToken?: unknown;
 }
 
+class BrowserProofRequest {
+  @ApiProperty({ description: 'The browser key used to start registration.' })
+  @IsString()
+  @Matches(proofPattern)
+  browserKey!: string;
+}
+
+class ResendVerificationRequest extends BrowserProofRequest {
+  @ApiProperty()
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @Allow()
+  @ApiPropertyOptional(tokenDocumentation)
+  recaptchaToken?: unknown;
+}
+
+class VerifyRegistrationRequest extends BrowserProofRequest {
+  @ApiProperty({
+    description: 'The token from the emailed verification URL fragment.',
+  })
+  @IsString()
+  @Matches(proofPattern)
+  token!: string;
+}
+
+const registrationAccepted = {
+  description: 'Request acknowledged. Delivery and eligibility are private.',
+  schema: { example: { status: 'accepted' } },
+};
 const sessionGrantExample = {
   accessToken: '<signed-access-token>',
   accessExpiresIn: 900,
@@ -104,20 +159,91 @@ export class AuthController {
     private readonly sessions: TeacherSessionService,
     @Inject(PUBLIC_FORM_VERIFIER)
     private readonly verifier: PublicFormVerifier,
+    private readonly teacherVerification: TeacherVerificationService,
   ) {}
 
   @Post('register')
-  @HttpCode(HttpStatus.CREATED)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
   @Public()
+  @ApiAcceptedResponse(registrationAccepted)
+  @ApiCreatedResponse({ description: 'Account created in local legacy mode' })
   @ApiBadRequestResponse({ description: 'Invalid input or RECAPTCHA_REQUIRED' })
-  @ApiForbiddenResponse({ description: 'RECAPTCHA_REJECTED' })
-  @ApiServiceUnavailableResponse({ description: 'RECAPTCHA_UNAVAILABLE' })
+  @ApiForbiddenResponse({
+    description: 'Origin not allowed or RECAPTCHA_REJECTED',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Registration closed or RECAPTCHA_UNAVAILABLE',
+  })
   async register(
-    @Body() { recaptchaToken, ...input }: RegisterRequest,
+    @Body() { recaptchaToken, browserKey, ...input }: RegisterRequest,
     @Req() request: Request,
-  ): Promise<RegisterOutput> {
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<RegisterOutput | { status: 'accepted' }> {
+    const mode = this.teacherVerification.policy.mode;
+    if (mode === 'closed') {
+      throw new ServiceUnavailableException(
+        'Teacher registration is unavailable',
+      );
+    }
+    if (mode === 'verification') requireTeacherSessionOrigin(request);
     await this.verify('teacher_register', recaptchaToken, request);
+
+    if (mode === 'verification') {
+      if (!browserKey) throw new BadRequestException('browserKey is required');
+      return this.teacherVerification.register(
+        input.email,
+        input.password,
+        browserKey,
+      );
+    }
+
+    response.status(HttpStatus.CREATED);
     return this.registerService.execute(input);
+  }
+
+  @Post('register/resend')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
+  @Public()
+  @ApiAcceptedResponse(registrationAccepted)
+  @ApiForbiddenResponse({
+    description: 'Origin not allowed or RECAPTCHA_REJECTED',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Verification unavailable or RECAPTCHA_UNAVAILABLE',
+  })
+  async resendRegistration(
+    @Body() { email, browserKey, recaptchaToken }: ResendVerificationRequest,
+    @Req() request: Request,
+  ) {
+    requireTeacherSessionOrigin(request);
+    await this.verify('teacher_register', recaptchaToken, request);
+    return this.teacherVerification.resend(email, browserKey);
+  }
+
+  @Post('register/verify')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @Public()
+  @ApiOkResponse({
+    description: 'Account activated. Sets the standard teacher renewal cookie.',
+    schema: { example: sessionGrantExample },
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Invalid, expired, or already used proof',
+  })
+  @ApiForbiddenResponse({ description: 'Origin not allowed' })
+  @ApiServiceUnavailableResponse({ description: 'Verification unavailable' })
+  async verifyRegistration(
+    @Body() { token, browserKey }: VerifyRegistrationRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    requireTeacherSessionOrigin(request);
+    const grant = await this.teacherVerification.verify(token, browserKey);
+    setTeacherSessionCookie(response, grant);
+    return grant.response;
   }
 
   @Post('login')

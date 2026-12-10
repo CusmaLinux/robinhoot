@@ -14,6 +14,9 @@ import { KYSELY_TOKEN } from '../../src/database/database.provider';
 import { Database } from '../../src/database/database.types';
 import { TestPool } from './test-pool';
 
+import { TEACHER_VERIFICATION_MAIL } from '../../src/auth/application/ports/out/teacher-verification.port';
+import type { TeacherVerificationMailPort } from '../../src/auth/application/ports/out/teacher-verification.port';
+
 export async function createTestApp(
   options: {
     validation?: boolean;
@@ -21,6 +24,7 @@ export async function createTestApp(
     questionRuntime?: QuestionRuntimePort;
     cors?: NestApplicationOptions['cors'];
     maxConnections?: number;
+    teacherVerificationMail?: TeacherVerificationMailPort;
   } = {},
 ): Promise<{
   app: INestApplication;
@@ -51,6 +55,10 @@ export async function createTestApp(
     builder
       .overrideProvider(QUESTION_RUNTIME_PORT)
       .useValue(options.questionRuntime);
+  if (options.teacherVerificationMail)
+    builder
+      .overrideProvider(TEACHER_VERIFICATION_MAIL)
+      .useValue(options.teacherVerificationMail);
   const moduleFixture: TestingModule = await builder.compile();
 
   const app = moduleFixture.createNestApplication({ cors: options.cors });

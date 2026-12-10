@@ -4,6 +4,7 @@ import { IsEmail, IsString, MinLength, MaxLength } from 'class-validator';
 export class RegisterInput {
   @ApiProperty()
   @IsEmail()
+  @MaxLength(254)
   email!: string;
 
   @ApiProperty()
