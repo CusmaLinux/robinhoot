@@ -1,13 +1,13 @@
 import type { ServerOptions } from 'socket.io';
 
 /** Shared HTTP and Socket.IO browser-origin policy. */
-export function corsOptions() {
-  if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGIN)
+export function corsOptions(env = process.env) {
+  if (env.NODE_ENV === 'production' && !env.CORS_ORIGIN)
     throw new Error('CORS_ORIGIN must configure the production UI origins');
   const origin =
-    process.env.CORS_ORIGIN === undefined
+    env.CORS_ORIGIN === undefined
       ? ['http://localhost:3000', 'http://localhost:5173']
-      : process.env.CORS_ORIGIN.split(',').map((value) => value.trim());
+      : env.CORS_ORIGIN.split(',').map((value) => value.trim());
   for (const value of origin) {
     try {
       const url = new URL(value);

@@ -1,3 +1,4 @@
+import { PublicFormRiskModule } from '../../public-form-risk/infrastructure/public-form-risk.module';
 import { REPORT_HISTORY_USE_CASE } from '../application/ports/in/report-history.use-case';
 import { REPORT_HISTORY_PORT } from '../application/ports/out/report-history.port';
 import { ReportHistoryService } from '../application/services/report-history.service';
@@ -39,7 +40,7 @@ import { InMemoryRoomStore } from './adapters/out/in-memory-room.store';
 import { OwnedQuizSnapshotReader } from './adapters/out/owned-quiz-snapshot.reader';
 
 @Module({
-  imports: [QuizModule],
+  imports: [QuizModule, PublicFormRiskModule],
   controllers: [RoomController, ReportController],
   providers: [
     LobbyGateway,

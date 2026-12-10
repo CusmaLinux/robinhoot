@@ -1,3 +1,13 @@
+import { Allow } from 'class-validator';
+import {
+  PUBLIC_FORM_VERIFIER,
+  PublicFormRiskError,
+  publicFormErrors,
+} from '../../../../public-form-risk/application/verify-public-form';
+import type {
+  PublicFormAction,
+  PublicFormVerifier,
+} from '../../../../public-form-risk/application/verify-public-form';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -5,6 +15,8 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPropertyOptional,
+  ApiServiceUnavailableResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
@@ -12,6 +24,7 @@ import {
   Post,
   Body,
   HttpCode,
+  HttpException,
   HttpStatus,
   Inject,
   Header,
@@ -52,6 +65,24 @@ import {
   teacherRefreshToken,
 } from './teacher-session.cookie';
 
+const tokenDocumentation = {
+  type: String,
+  maxLength: 4096,
+  description: 'Fresh reCAPTCHA token, required when protection is enabled.',
+};
+
+class LoginRequest extends LoginInput {
+  @Allow()
+  @ApiPropertyOptional(tokenDocumentation)
+  recaptchaToken?: unknown;
+}
+
+class RegisterRequest extends RegisterInput {
+  @Allow()
+  @ApiPropertyOptional(tokenDocumentation)
+  recaptchaToken?: unknown;
+}
+
 const sessionGrantExample = {
   accessToken: '<signed-access-token>',
   accessExpiresIn: 900,
@@ -71,12 +102,21 @@ export class AuthController {
     @Inject(LOGOUT_USE_CASE_PORT)
     private readonly logoutService: LogoutUseCasePort,
     private readonly sessions: TeacherSessionService,
+    @Inject(PUBLIC_FORM_VERIFIER)
+    private readonly verifier: PublicFormVerifier,
   ) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @Public()
-  async register(@Body() input: RegisterInput): Promise<RegisterOutput> {
+  @ApiBadRequestResponse({ description: 'Invalid input or RECAPTCHA_REQUIRED' })
+  @ApiForbiddenResponse({ description: 'RECAPTCHA_REJECTED' })
+  @ApiServiceUnavailableResponse({ description: 'RECAPTCHA_UNAVAILABLE' })
+  async register(
+    @Body() { recaptchaToken, ...input }: RegisterRequest,
+    @Req() request: Request,
+  ): Promise<RegisterOutput> {
+    await this.verify('teacher_register', recaptchaToken, request);
     return this.registerService.execute(input);
   }
 
@@ -101,16 +141,21 @@ export class AuthController {
       },
     },
   })
-  @ApiBadRequestResponse({ description: 'Invalid or unknown request fields' })
+  @ApiBadRequestResponse({
+    description: 'Invalid or unknown request fields, or RECAPTCHA_REQUIRED',
+  })
   @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
   @ApiForbiddenResponse({
-    description: 'Browser session Origin is missing or disallowed',
+    description:
+      'Browser session Origin is missing or disallowed, or RECAPTCHA_REJECTED',
   })
+  @ApiServiceUnavailableResponse({ description: 'RECAPTCHA_UNAVAILABLE' })
   async login(
-    @Body() input: LoginInput,
+    @Body() { recaptchaToken, ...input }: LoginRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginOutput> {
+    await this.verify('teacher_login', recaptchaToken, request);
     if (input.rememberMe !== undefined) requireTeacherSessionOrigin(request);
     const result = await this.loginService.execute(input);
     if ('refreshToken' in result) {
@@ -118,6 +163,22 @@ export class AuthController {
       return result.response;
     }
     return result;
+  }
+
+  private async verify(
+    action: PublicFormAction,
+    token: unknown,
+    request: Request,
+  ) {
+    try {
+      await this.verifier.verify(action, token, request.headers.origin);
+    } catch (error) {
+      if (!(error instanceof PublicFormRiskError)) throw error;
+      throw new HttpException(
+        { code: error.code, message: error.message },
+        publicFormErrors[error.code].status,
+      );
+    }
   }
 
   @Post('refresh')
