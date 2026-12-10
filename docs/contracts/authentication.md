@@ -2,6 +2,8 @@
 
 The account contract includes [teacher session renewal and Remember me](https://github.com/CusmaLinux/robinhoot/issues/93) for the [UI/UX MVP part 2 epic](https://github.com/CusmaLinux/robinhoot-ui/issues/68). The React integration is tracked in [UI #76](https://github.com/CusmaLinux/robinhoot-ui/issues/76).
 
+In an environment with reCAPTCHA enforcement enabled, login and registration also require the token described in the [public form contract](public-form-risk/README.md).
+
 ## Operations
 
 | Operation | Authentication | Request | Successful response |

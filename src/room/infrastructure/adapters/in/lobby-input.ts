@@ -20,13 +20,18 @@ function object(input: unknown, fields: string[]): Record<string, string> {
   return input as Record<string, string>;
 }
 export function joinInput(payload: unknown) {
-  const input = object(payload, ['pin', 'nickname', 'requestId']);
+  const { recaptchaToken, ...fields } =
+    payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>)
+      : {};
+  const input = object(fields, ['pin', 'nickname', 'requestId']);
   if (!/^\d{6}$/.test(input.pin) || !isUUID(input.requestId))
     throw new LobbyError(
       'INVALID_PAYLOAD',
       'PIN must be six digits and requestId must be a UUID',
     );
   return {
+    recaptchaToken,
     pin: input.pin,
     nickname: input.nickname,
     requestId: input.requestId.toLowerCase(),
