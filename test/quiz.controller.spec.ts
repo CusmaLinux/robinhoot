@@ -31,19 +31,36 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
   let server: Server;
   let token: string;
 
+  function responseMedia(
+    operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
+    status: string,
+  ) {
+    const response = operation.responses[status];
+    if (!response || !('content' in response))
+      throw new Error('Missing response content');
+    return response.content?.['application/json'];
+  }
+
   function documentedExample(
     operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
     status: string,
   ): unknown {
-    const response = operation.responses[status];
-    if (!response || !('content' in response))
-      throw new Error('Missing response content');
-    const media = response.content?.['application/json'];
+    const media = responseMedia(operation, status);
     const schema = media?.schema;
     return (
       media?.example ??
       (schema && 'example' in schema ? schema.example : undefined)
     );
+  }
+
+  function documentedNamedExample(
+    operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
+    name: string,
+  ): unknown {
+    const example = responseMedia(operation, '200')?.examples?.[name];
+    if (!example || !('value' in example))
+      throw new Error(`Missing response example: ${name}`);
+    return example.value;
   }
 
   beforeAll(async () => {
@@ -1766,6 +1783,73 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
     expect(read.body).toEqual(saved.body);
   });
 
+  it('describes three distinct question formats in the save and detail schemas', () => {
+    const { components } = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    const schemas = components!.schemas!;
+    const mapping = {
+      'multiple-choice': '#/components/schemas/MultipleChoiceQuizQuestionDto',
+      'true-false': '#/components/schemas/TrueFalseQuizQuestionDto',
+      matching: '#/components/schemas/MatchingQuizQuestionDto',
+    };
+    const questions = {
+      type: 'array',
+      maxItems: 20,
+      items: {
+        oneOf: Object.values(mapping).map(($ref) => ({ $ref })),
+        discriminator: { propertyName: 'type', mapping },
+      },
+    };
+    expect(schemas.SaveQuizDto).toMatchObject({
+      required: ['title', 'questions'],
+      properties: { questions },
+    });
+    expect(schemas.QuizDetailDto).toMatchObject({
+      properties: { questions },
+    });
+    for (const [type, path] of Object.entries(mapping)) {
+      expect(schemas[path.split('/').at(-1)!]).toMatchObject({
+        properties: { type: { type: 'string', enum: [type] } },
+      });
+    }
+    expect(schemas.TrueFalseQuizQuestionDto).toMatchObject({
+      properties: { options: { minItems: 2, maxItems: 2 } },
+    });
+    expect(schemas.MatchingQuizQuestionDto).toMatchObject({
+      required: expect.arrayContaining([
+        'leftItems',
+        'rightItems',
+        'correctPairs',
+      ]) as unknown,
+      properties: {
+        leftItems: { maxItems: 6 },
+        rightItems: { maxItems: 6 },
+        correctPairs: { maxItems: 6 },
+      },
+    });
+    expect(schemas.MatchingQuizQuestionDto).not.toHaveProperty(
+      'properties.options',
+    );
+    expect(schemas.QuizSummaryDto).toHaveProperty('properties.errors');
+    expect(schemas.QuizSummaryDto).not.toHaveProperty(
+      'required',
+      expect.arrayContaining(['errors']),
+    );
+    expect(schemas.ReadinessErrorDto).toMatchObject({
+      properties: {
+        code: {
+          enum: expect.arrayContaining([
+            'MATCHING_NOT_PLAYABLE',
+            'MATCHING_PAIR_COUNT',
+            'MATCHING_COVERAGE',
+          ]) as unknown,
+        },
+      },
+    });
+  });
+
   it.each(['hostable', 'incomplete', 'empty', 'mixed'])(
     'publishes a %s save example matching save and read',
     async (name) => {
@@ -1808,18 +1892,6 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
         .auth(token, { type: 'bearer' })
         .expect(200);
       expect(read.body).toEqual(saved.body);
-      expect(document.components?.schemas?.QuizDetailDto).toMatchObject({
-        properties: {
-          questions: {
-            type: 'array',
-            maxItems: 20,
-            items: { $ref: '#/components/schemas/QuizQuestionDto' },
-          },
-        },
-      });
-      expect(document.components?.schemas?.SaveQuizDto).toMatchObject({
-        required: ['title', 'questions'],
-      });
       const invalid = await request(server)
         .put(`/quizzes/${draft.id}`)
         .auth(token, { type: 'bearer' })
@@ -1839,6 +1911,112 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       expect(missing.body).toEqual(documentedExample(operation, '404'));
     },
   );
+
+  it.each(['matching', 'matchingIncomplete'])(
+    'executes the %s OpenAPI example against save, read, list and hosting',
+    async (name) => {
+      const { paths } = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addBearerAuth().build(),
+      );
+      const put = paths['/quizzes/{id}'].put!;
+      const requestBody = put.requestBody!;
+      if (!('content' in requestBody)) throw new Error('Missing PUT body');
+      const example = requestBody.content['application/json'].examples?.[name];
+      if (!example || !('value' in example))
+        throw new Error(`Missing request example: ${name}`);
+      const draft = await createDraft();
+      const saved = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send(example.value as object)
+        .expect(200);
+      const { id, createdAt, updatedAt, errors } = saved.body as {
+        id: string;
+        createdAt: string;
+        updatedAt: string;
+        errors: ReadinessError[];
+      };
+      const generatedFields = { id, createdAt, updatedAt };
+      expect(saved.body).toEqual({
+        ...(documentedNamedExample(put, name) as object),
+        ...generatedFields,
+      });
+      await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200, {
+          ...(documentedNamedExample(
+            paths['/quizzes/{id}'].get!,
+            name,
+          ) as object),
+          ...generatedFields,
+        });
+      const [summary] = documentedNamedExample(
+        paths['/quizzes'].get!,
+        name,
+      ) as object[];
+      await request(server)
+        .get('/quizzes')
+        .auth(token, { type: 'bearer' })
+        .expect(200, [{ ...summary, ...generatedFields }]);
+      await request(server)
+        .post('/rooms')
+        .auth(token, { type: 'bearer' })
+        .send({ quizId: draft.id, requestId: randomUUID() })
+        .expect(400, {
+          statusCode: 400,
+          code: 'QUIZ_NOT_HOSTABLE',
+          message: 'Quiz is not hostable',
+          fields: errors,
+        });
+    },
+  );
+
+  it('executes the Matching contract JSON and verifies rejection preserves the saved draft', async () => {
+    const markdown = readFileSync(
+      join(__dirname, '../docs/contracts/matching-questions.md'),
+      'utf8',
+    );
+    const examples = Object.fromEntries(
+      [
+        ...markdown.matchAll(
+          /<!-- matching-example: (\w+) -->\r?\n\r?\n```json\r?\n([\s\S]*?)\r?\n```/g,
+        ),
+      ].map(([, name, json]) => [name, JSON.parse(json) as unknown]),
+    );
+    const input = examples.request as {
+      title: string;
+      questions: MatchingQuizQuestion[];
+    };
+    const draft = await createDraft();
+    const url = `/quizzes/${draft.id}`;
+    const saved = await request(server)
+      .put(url)
+      .auth(token, { type: 'bearer' })
+      .send(input)
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      ...input,
+      ...(examples.readiness as object),
+    });
+    const [matching] = input.questions;
+    const [pair] = matching.correctPairs;
+    await request(server)
+      .put(url)
+      .auth(token, { type: 'bearer' })
+      .send({
+        ...input,
+        questions: [
+          { ...matching, correctPairs: [{ ...pair, rightId: pair.leftId }] },
+        ],
+      })
+      .expect(400, examples.invalid as object);
+    await request(server)
+      .get(url)
+      .auth(token, { type: 'bearer' })
+      .expect(200, saved.body as object);
+  });
 
   it('saves twenty hostable questions at the structural boundary', async () => {
     const draft = await createDraft();
@@ -2193,7 +2371,7 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       ...dynamicFields,
     });
     expect(body).toEqual({
-      ...(documentedExample(read, '200') as object),
+      ...(documentedNamedExample(read, 'empty') as object),
       ...dynamicFields,
     });
     const summaries = await request(server)
@@ -2201,10 +2379,12 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       .auth(token, { type: 'bearer' })
       .expect(200);
     expect(summaries.body).toEqual(
-      (documentedExample(list, '200') as object[]).map((example) => ({
-        ...example,
-        ...dynamicFields,
-      })),
+      (documentedNamedExample(list, 'emptyDraft') as object[]).map(
+        (example) => ({
+          ...example,
+          ...dynamicFields,
+        }),
+      ),
     );
   });
 

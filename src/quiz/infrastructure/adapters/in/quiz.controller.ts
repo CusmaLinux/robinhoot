@@ -14,7 +14,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { InvalidQuizStructureError } from '../../../domain/quiz';
-import { SaveQuizDto } from './save-quiz.dto';
+import { QUIZ_QUESTION_MODELS, SaveQuizDto } from './save-quiz.dto';
 import { CreateQuizDto } from './create-quiz.dto';
 import {
   ApiBadRequestResponse,
@@ -39,6 +39,9 @@ import {
   HOSTABLE_QUIZ_EXAMPLE,
   INCOMPLETE_SAVE_EXAMPLE,
   INCOMPLETE_QUIZ_EXAMPLE,
+  MATCHING_SAVE_EXAMPLES,
+  MATCHING_DETAIL_EXAMPLES,
+  MATCHING_LIST_EXAMPLES,
   QUIZ_LIST_EXAMPLE,
   QUIZ_UNAUTHORIZED_EXAMPLE,
   QUIZ_NOT_FOUND_EXAMPLE,
@@ -52,7 +55,13 @@ import type { QuizAuthoringUseCasePort } from '../../../application/ports/in/qui
 
 @ApiTags('quizzes')
 @ApiBearerAuth()
-@ApiExtraModels(CreateQuizDto, SaveQuizDto, QuizDetailDto, QuizSummaryDto)
+@ApiExtraModels(
+  CreateQuizDto,
+  SaveQuizDto,
+  QuizDetailDto,
+  QuizSummaryDto,
+  ...QUIZ_QUESTION_MODELS,
+)
 @ApiUnauthorizedResponse({
   description: 'Missing, invalid, expired, or revoked account credential',
   schema: { example: QUIZ_UNAUTHORIZED_EXAMPLE },
@@ -130,6 +139,7 @@ export class QuizController {
     examples: {
       hostable: { value: SAVE_QUIZ_EXAMPLE },
       mixed: { value: MIXED_QUIZ_EXAMPLE },
+      ...MATCHING_SAVE_EXAMPLES,
       incomplete: { value: INCOMPLETE_SAVE_EXAMPLE },
       empty: { value: { title: '', questions: [] } },
     },
@@ -150,6 +160,7 @@ export class QuizController {
               errors: [],
             },
           },
+          ...MATCHING_DETAIL_EXAMPLES,
           incomplete: { value: INCOMPLETE_QUIZ_EXAMPLE },
           empty: { value: EMPTY_DRAFT_EXAMPLE },
         },
@@ -158,7 +169,7 @@ export class QuizController {
   })
   @ApiBadRequestResponse({
     description:
-      'Malformed structure, duplicate IDs, invalid option references, unknown fields or malformed path UUID; no content is changed',
+      'Malformed structure, duplicate IDs, invalid choice or pair references, unknown fields or malformed path UUID; no content is changed',
     schema: { example: QUIZ_BAD_REQUEST_EXAMPLE },
   })
   @ApiNotFoundResponse({
@@ -194,7 +205,10 @@ export class QuizController {
     content: {
       'application/json': {
         schema: { $ref: getSchemaPath(QuizDetailDto) },
-        example: EMPTY_DRAFT_EXAMPLE,
+        examples: {
+          empty: { value: EMPTY_DRAFT_EXAMPLE },
+          ...MATCHING_DETAIL_EXAMPLES,
+        },
       },
     },
   })
@@ -229,7 +243,10 @@ export class QuizController {
           type: 'array',
           items: { $ref: getSchemaPath(QuizSummaryDto) },
         },
-        example: QUIZ_LIST_EXAMPLE,
+        examples: {
+          emptyDraft: { value: QUIZ_LIST_EXAMPLE },
+          ...MATCHING_LIST_EXAMPLES,
+        },
       },
     },
   })

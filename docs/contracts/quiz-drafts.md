@@ -2,6 +2,8 @@
 
 Issues [#47](https://github.com/CusmaLinux/robinhoot/issues/47), [#48](https://github.com/CusmaLinux/robinhoot/issues/48), and [#49](https://github.com/CusmaLinux/robinhoot/issues/49), OpenSpec `add-quiz-authoring` tasks 2.1–4.3. Implemented: create/list/read/delete, atomic edits, stable identities, question/option ordering, and multiple-choice readiness. See the [two-account acceptance walkthrough](quiz-authoring-walkthrough.md).
 
+The same endpoints support [True/False](true-false.md) and [experimental Matching authoring](matching-questions.md).
+
 ## Authentication and ownership
 
 All routes require `Authorization: Bearer <accessToken>` from the existing [account API](authentication.md). Credentials expire after fifteen minutes and remain subject to account/token-version checks. No additional role is required. Ownership comes exclusively from the verified identity; an admin receives no access to another owner's quiz.
@@ -118,7 +120,7 @@ HTTP 200:
 }
 ```
 
-Every question requires `id`, `type`, `prompt`, `options`, `correctOptionIds`, and `durationSeconds`; every option requires `id` and `text`. There are no implicit defaults on PUT. Use `""`, `[]`, and `null` duration to represent incomplete fields. To clear all content, send `{ "title": "", "questions": [] }`; the response has the same readiness errors as the empty creation example.
+Every question requires `id`, `type`, `prompt`, and `durationSeconds`. Multiple Choice and True/False require `options` and `correctOptionIds`; every option requires `id` and `text`. Matching requires `leftItems`, `rightItems`, and `correctPairs`. PUT requires all fields for the selected format. Use `""`, `[]` where allowed by the format, and a `null` duration to represent incomplete fields. To clear all content, send `{ "title": "", "questions": [] }`; the response has the same readiness errors as the empty creation example.
 
 Generate each question and option UUID on the client when adding it. Reuse it when editing or moving that item. Question IDs must be unique within a quiz; option IDs must be unique within their question. UUID uniqueness and reference comparisons are case-insensitive; submitted strings are preserved. IDs are scoped to this aggregate, not references to another quiz's content. Correct-option IDs must be unique and reference options in the same question. Dangling references and duplicates are malformed structure (400). Zero or several distinct correct choices are valid incomplete drafts (200, not hostable).
 
@@ -126,22 +128,24 @@ Array position explicitly defines both question and option order; there is no se
 
 ### Structural bounds versus readiness
 
-| Field                           | Save structure (400 on violation)                                     | Hostable content (200 with errors when incomplete) |
-| ------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
-| `title`                         | Required string, at most 200 characters                               | Nonempty after trimming                            |
-| `questions`                     | Required array, 0–20 question objects                                 | 1–20 questions                                     |
-| `questions[i].id`               | Required UUID, unique within quiz                                     | Same structural rule                               |
-| `questions[i].type`             | `multiple-choice` only at this stage                                  | Same structural rule                               |
-| `questions[i].prompt`           | Required string, at most 2000 characters                              | Nonempty after trimming                            |
-| `questions[i].options`          | Required array, 0–4 option objects                                    | Exactly four                                       |
-| `questions[i].options[j].id`    | Required UUID, unique within question                                 | Same structural rule                               |
-| `questions[i].options[j].text`  | Required string, at most 1000 characters                              | Nonempty after trimming                            |
-| `questions[i].correctOptionIds` | Required array, 0–4 unique UUIDs referring to this question's options | Exactly one                                        |
-| `questions[i].durationSeconds`  | Required `null` or integer from 0 to 3600                             | 10, 20, 30, or 60                                  |
+| Field                                            | Save structure (400 on violation)                                                                                             | Hostable content (200 with errors when incomplete) |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `title`                                          | Required string, at most 200 characters                                                                                       | Nonempty after trimming                            |
+| `questions`                                      | Required array, 0–20 question objects                                                                                         | 1–20 questions                                     |
+| `questions[i].id`                                | Required UUID, unique within quiz                                                                                             | Same structural rule                               |
+| `questions[i].type`                              | `multiple-choice`, `true-false`, or experimental `matching`                                                                   | Multiple Choice or True/False                      |
+| `questions[i].prompt`                            | Required string, at most 2000 characters                                                                                      | Nonempty after trimming                            |
+| `questions[i].options` (Multiple Choice)         | Required array, 0–4 option objects                                                                                            | Exactly four                                       |
+| `questions[i].options[j].id`                     | Required UUID, unique within question                                                                                         | Same structural rule                               |
+| `questions[i].options[j].text`                   | Required string, at most 1000 characters                                                                                      | Nonempty after trimming                            |
+| `questions[i].correctOptionIds` (choice formats) | Required array of unique UUIDs referring to this question's options. Maximum four for Multiple Choice and two for True/False. | Exactly one                                        |
+| `questions[i].durationSeconds`                   | Required `null` or integer from 0 to 3600                                                                                     | 10, 20, 30, or 60                                  |
 
 Unknown properties, nested arrays instead of objects, missing fields, and invalid scalar types receive 400 before persistence. Text is preserved, including leading/trailing whitespace. The HTTP server's request-size limit also applies.
 
-Readiness is recomputed on save/read/list and never stored. Error order is title, question count, then each question in saved order (prompt, option count, option text, correct count, duration). Fields use zero-based array positions. Codes are `REQUIRED`, `QUESTION_COUNT`, `OPTION_COUNT`, `CORRECT_OPTION_COUNT`, and `DURATION`. List summaries reflect the edited title, question count, timestamp, and hostability.
+See [True/False](true-false.md) for the fixed two-option shape and [Matching](matching-questions.md) for the per-side and pair structure, conversions, and readiness paths.
+
+Readiness is recomputed on save, read, and list. Errors refer to zero-based positions in the saved arrays. List summaries reflect the edited title, question count, timestamp, and hostability. Every draft with Matching has `hostable: false`, including a structurally complete one.
 
 For example, submit the save request above with `durationSeconds: 15`. The API saves it with `hostable: false` and:
 
@@ -178,7 +182,7 @@ Malformed identity example: repeated question UUIDs receive `{ "statusCode": 400
 ]
 ```
 
-Summaries omit question contents and field errors. Reopen a draft to obtain its details.
+Summaries omit question contents. For a draft with Matching, the summary also includes the same `errors` array as the detail. Summaries for legacy-only drafts keep the shape above. Reopen an owned draft for the question content.
 
 ## Errors
 
@@ -199,11 +203,11 @@ Invalid create requests add no quiz. Invalid or unauthorized saves leave the ent
 
 Missing, already deleted, and foreign quiz UUIDs return the same **404** `{"statusCode":404,"message":"Quiz not found","error":"Not Found"}`. Admins have no ownership bypass. A malformed UUID returns 400; missing/invalid/expired/revoked credentials return 401. Ownership is checked in the delete query itself, using both verified owner ID and quiz ID, without a separate read/write race. Repeating DELETE returns 404 rather than 204.
 
-Deletion acts only on the source `quizzes` row. It introduces no schema migration, cascade, game/report calls, or lifecycle events. Live games and completed reports must own independent snapshots, as specified in their planned changes; those modules/tables do not exist yet. Their implementation must add concrete regression checks that source deletion leaves snapshots and reports unchanged. This slice verifies the current dependency/schema boundary without claiming nonexistent snapshot tests passed.
+Deletion acts only on the source `quizzes` row. Live rooms and completed reports retain their independent snapshots according to their own lifecycles. See [room creation](room-creation.md) and [report history](report-history.md).
 
 ## OpenAPI and UI handoff
 
-In nonproduction, `/api` shows the Swagger operations and `/api-json` serves the generated document. The document includes bearer authentication, create input examples, nested question/option schemas, hostable/incomplete/empty save examples, list summaries, deletion's empty 204 response, and 400/401/404 examples. Integration tests compare generated success/error examples with actual HTTP responses, normalizing only generated IDs and timestamps.
+In nonproduction, `/api` shows the Swagger operations and `/api-json` serves the generated document. Save inputs and detail responses use `oneOf` with `type` as the discriminator for Multiple Choice, True/False, and Matching. The `matching` and `matchingIncomplete` examples cover save, detail read, and list readiness. The generated document also describes bearer authentication, legacy save examples, deletion's empty 204 response, and 400/401/404 errors. HTTP integration tests compare examples with responses backed by PostgreSQL, normalizing generated quiz IDs and timestamps.
 
 The separate UI can create, list, reopen, edit, reorder, and delete drafts using this contract. Generate question/option UUIDs once, retain them across edits, display field errors using the returned array positions, and send the full content on each PUT. On successful deletion remove the quiz from the local listing; handle an empty 204 without JSON parsing. This document and the [acceptance walkthrough](quiz-authoring-walkthrough.md) are the contract handoff artifacts; no external UI repository or maintainer was messaged. Token storage, rendering, and reauthentication interaction remain that repository's responsibility. Authoring has no Socket.IO events; future live-game events have their own change contracts.
 

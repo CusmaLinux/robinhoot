@@ -1,5 +1,5 @@
 import { isQuestionImageUrl } from '../../../domain/question-image';
-import { MAX_MATCHING_PAIRS } from '../../../domain/quiz';
+import { MAX_MATCHING_PAIRS, TRUE_FALSE_OPTIONS } from '../../../domain/quiz';
 import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -16,7 +16,11 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  getSchemaPath,
+} from '@nestjs/swagger';
 
 class QuizOptionDto {
   @ApiProperty({ format: 'uuid' })
@@ -76,7 +80,7 @@ class QuizQuestionFieldsDto {
   durationSeconds!: number | null;
 }
 
-export class QuizQuestionDto extends QuizQuestionFieldsDto {
+class QuizQuestionDto extends QuizQuestionFieldsDto {
   @ApiProperty({ enum: ['multiple-choice', 'true-false'] })
   @IsIn(['multiple-choice', 'true-false'])
   type!: 'multiple-choice' | 'true-false';
@@ -84,8 +88,7 @@ export class QuizQuestionDto extends QuizQuestionFieldsDto {
   @ApiProperty({
     type: [QuizOptionDto],
     maxItems: 4,
-    description:
-      'Multiple-choice: four choices when hostable. True/False: fixed ordered True/False UUIDs 00000000-0000-4000-8000-000000000001 and 00000000-0000-4000-8000-000000000002 with exact text True and False.',
+    description: 'Multiple Choice requires four choices for readiness.',
   })
   @IsArray()
   @ArrayMaxSize(4)
@@ -98,6 +101,8 @@ export class QuizQuestionDto extends QuizQuestionFieldsDto {
     type: 'array',
     items: { type: 'string', format: 'uuid' },
     maxItems: 4,
+    uniqueItems: true,
+    description: 'Exactly one selection is required for readiness.',
   })
   @IsArray()
   @ArrayMaxSize(4)
@@ -105,18 +110,55 @@ export class QuizQuestionDto extends QuizQuestionFieldsDto {
   correctOptionIds!: string[];
 }
 
+// Swagger describes the two choice formats separately. They share a validation DTO.
+class MultipleChoiceQuizQuestionDto extends QuizQuestionDto {
+  @ApiProperty({ type: String, enum: ['multiple-choice'] })
+  declare type: 'multiple-choice';
+}
+
+class TrueFalseQuizQuestionDto extends QuizQuestionDto {
+  @ApiProperty({ type: String, enum: ['true-false'] })
+  declare type: 'true-false';
+
+  @ApiProperty({
+    type: [QuizOptionDto],
+    minItems: 2,
+    maxItems: 2,
+    description:
+      'Fixed choices in order: True (00000000-0000-4000-8000-000000000001) and False (00000000-0000-4000-8000-000000000002).',
+  })
+  declare options: QuizOptionDto[];
+
+  @ApiProperty({
+    type: 'array',
+    items: {
+      type: 'string',
+      format: 'uuid',
+      enum: TRUE_FALSE_OPTIONS.map(({ id }) => id),
+    },
+    maxItems: 2,
+    uniqueItems: true,
+    description: 'Exactly one selection is required for readiness.',
+  })
+  declare correctOptionIds: string[];
+}
+
 class MatchingPairDto {
+  @ApiProperty({ format: 'uuid' })
   @IsUUID()
   leftId!: string;
 
+  @ApiProperty({ format: 'uuid' })
   @IsUUID()
   rightId!: string;
 }
 
 class MatchingQuizQuestionDto extends QuizQuestionFieldsDto {
+  @ApiProperty({ type: String, enum: ['matching'] })
   @IsIn(['matching'])
   type!: 'matching';
 
+  @ApiProperty({ type: [QuizOptionDto], maxItems: MAX_MATCHING_PAIRS })
   @IsArray()
   @ArrayMaxSize(MAX_MATCHING_PAIRS)
   @IsObject({ each: true })
@@ -124,6 +166,7 @@ class MatchingQuizQuestionDto extends QuizQuestionFieldsDto {
   @Type(() => QuizOptionDto)
   leftItems!: QuizOptionDto[];
 
+  @ApiProperty({ type: [QuizOptionDto], maxItems: MAX_MATCHING_PAIRS })
   @IsArray()
   @ArrayMaxSize(MAX_MATCHING_PAIRS)
   @IsObject({ each: true })
@@ -131,6 +174,12 @@ class MatchingQuizQuestionDto extends QuizQuestionFieldsDto {
   @Type(() => QuizOptionDto)
   rightItems!: QuizOptionDto[];
 
+  @ApiProperty({
+    type: [MatchingPairDto],
+    maxItems: MAX_MATCHING_PAIRS,
+    description:
+      'One-to-one references to the corresponding columns. Two to six complete pairs are required for readiness; hosting is disabled in this authoring slice.',
+  })
   @IsArray()
   @ArrayMaxSize(MAX_MATCHING_PAIRS)
   @IsObject({ each: true })
@@ -138,6 +187,30 @@ class MatchingQuizQuestionDto extends QuizQuestionFieldsDto {
   @Type(() => MatchingPairDto)
   correctPairs!: MatchingPairDto[];
 }
+
+export const QUIZ_QUESTION_MODELS = [
+  MultipleChoiceQuizQuestionDto,
+  TrueFalseQuizQuestionDto,
+  MatchingQuizQuestionDto,
+];
+
+export const QUIZ_QUESTION_ARRAY_SCHEMA = {
+  type: 'array' as const,
+  maxItems: 20,
+  items: {
+    oneOf: QUIZ_QUESTION_MODELS.map((model) => ({
+      $ref: getSchemaPath(model),
+    })),
+    discriminator: {
+      propertyName: 'type',
+      mapping: {
+        'multiple-choice': getSchemaPath(MultipleChoiceQuizQuestionDto),
+        'true-false': getSchemaPath(TrueFalseQuizQuestionDto),
+        matching: getSchemaPath(MatchingQuizQuestionDto),
+      },
+    },
+  },
+};
 
 function toQuestionDto(value: unknown): unknown {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -153,10 +226,9 @@ export class SaveQuizDto {
   title!: string;
 
   @ApiProperty({
-    type: [QuizQuestionDto],
-    maxItems: 20,
+    ...QUIZ_QUESTION_ARRAY_SCHEMA,
     description:
-      'Full replacement; array order is question order. Reuse stable client-generated UUIDs on edits.',
+      'Full replacement in question order. Reuse stable client-generated UUIDs on edits. Unknown properties, including fields from another format, are rejected.',
   })
   @IsArray()
   @ArrayMaxSize(20)

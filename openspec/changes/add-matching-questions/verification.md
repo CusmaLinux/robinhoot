@@ -119,3 +119,47 @@ Fallow passed against `c63cc0e` and against `origin/main` with zero introduced f
 The read-only code and security reviews found no blockers. They checked the previous-question scope of identity comparisons, legacy error precedence, owner-scoped validation before writes, the absence of raw IDs in conversion errors, and the independent snapshot gate. The read-before-write flow retains the documented last-write-wins behavior for full replacements.
 
 This is technical verification of the experiment. The task 2.3 checkbox remains open pending maintainer acceptance. The final contract and Swagger work belong to 2.4. Scoring, report versioning, and H0 remain pending.
+
+## Experimental task 2.4
+
+On 2026-12-10, `99-matching-questions-implementation` started clean at signed commit `422ea89`. The local and remote `main` pointed to `a19e942`, with the implementation branch five commits ahead and zero behind. Documentary PR #100 was merged. Issue #99 was open with zero comments. This record covers technical verification of the experimental authoring contract. H0, scoring, report versioning, and maintainer acceptance remain pending.
+
+The existing dependencies and PostgreSQL container were reused. The loopback test connection identified `robinhoot_issue99_m1_test` and seven applied migrations. The checkout had no CodeGraph index.
+
+### Implemented documentation and exercised examples
+
+| Artifact                                                                                                                                                             | Verified content                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Draft architecture](../../../docs/architecture/quiz-drafts.md)                                                                                                      | Existing ports and Kysely JSONB adapter, DTO dispatch by type, owner-scoped save/read sequence, identity on conversions, and derived draft states with a Matching hosting gate. All three Mermaid diagrams parsed and rendered to SVG locally.                                                                                            |
+| [Draft HTTP contract](../../../docs/contracts/quiz-drafts.md) and [Matching HTTP contract](../../../docs/contracts/matching-questions.md)                            | Required fields and structural bounds, ownership and errors, explicit correct pairs, stable identities and reordering, four conversion directions, field readiness, and compatibility with legacy rows and summaries.                                                                                                                     |
+| [Generated schemas](../../../src/quiz/infrastructure/adapters/in/save-quiz.dto.ts) and [examples](../../../src/quiz/infrastructure/adapters/in/quiz-api.examples.ts) | Shared `oneOf` and `type` discriminator for PUT request and detail response, distinct Multiple Choice and True/False constraints, Matching item and pair bounds, and optional summary errors. Named examples cover three-format and incomplete drafts in save, detail and list.                                                           |
+| [HTTP integration tests](../../../test/quiz.controller.spec.ts)                                                                                                      | Exact generated example comparison for PUT and both GET routes with normalization of quiz ID and timestamps, HTTP 400 hosting gate for complete and incomplete Matching, and execution of the JSON fenced examples in the Matching contract. The rejected wrong-side reference preserves the exact previously saved draft and timestamps. |
+
+### Observed TDD cycles
+
+| Behavior                                                                          | RED                                                                                                | GREEN                                                                                                                                                             |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generated save and detail schemas distinguish three formats                       | The schema test found a single legacy `QuizQuestionDto` reference in the generated question array. | The same test passed with three discriminator branches and Matching readiness metadata.                                                                           |
+| Generated examples agree with PostgreSQL HTTP save, detail, list, and room checks | Both Matching cases failed on missing named PUT examples.                                          | Both passed with generated mixed and incomplete examples and the existing `QUIZ_NOT_HOSTABLE` gate. Legacy Swagger example checks passed in the same focused run. |
+| Published Markdown request, readiness, and error JSON agree with HTTP             | The integration test reported the expected missing contract file.                                  | It passed with the Markdown JSON, including the wrong-side response and unchanged stored content after rejection.                                                 |
+
+The refactor shares the discriminator schema between request and response, centralizes reusable example values, and simplifies the assertions and example readers. All four new checks passed in the final focused run. Existing DTO validation, use cases, database storage, and room behavior used their existing paths.
+
+### Task 2.4 verification results
+
+| Check                                       | Task 2.3 baseline | Task 2.4            |
+| ------------------------------------------- | ----------------- | ------------------- |
+| Unit tests                                  | 276 in 28 suites  | 276 in 28 suites    |
+| PostgreSQL integration                      | 214 in 7 suites   | 218 in 7 suites     |
+| E2E                                         | 170 in 4 suites   | 170 in 4 suites     |
+| Unit line coverage                          | 49.82%            | 49.32%              |
+| Unit branch coverage                        | 54.61%            | 54.61%              |
+| Fallow findings introduced by the increment | 0                 | 0 against `422ea89` |
+
+The four additional integration cases cover schema generation, two generated examples, and the Markdown examples. The unchanged unit and E2E tests served as regressions. HTTP exercises the additional Swagger code, so the unit-only coverage percentage does not capture the new checks. A focused coverage run passed 33 HTTP cases and measured 98.5% of lines across the selected HTTP adapter and snapshot-reader files.
+
+The initial Fallow audit flagged an unused export and complexity around example assertions. The refactor removed the unused export and simplified the assertions. The unit-only audit also attributed an existing controller method to the increment because its decorators changed. With merged unit and focused HTTP coverage, both `422ea89` and `origin/main` passed with zero introduced findings and no threshold or suppression changes. The source and test TypeScript checks, read-only ESLint, Prettier, Nest build, OpenSpec strict validation, and Git whitespace checks passed. ESLint reported its two existing auth-test warnings and zero errors. All 54 checked local documentation link targets exist.
+
+The code and security agents reviewed the change statically and reported no blockers. Their feedback led to clarifying the room gate for new requests, the existing snapshot lifecycle, and rejection of unknown format fields. Swagger describes cross-field rules and the server enforces them at runtime. Examples use synthetic answer keys. Real Matching answer keys remain in owner-only draft details, and the snapshot reader continues to reject Matching independently of readiness. Existing game and report formats stay compatible, with no migration or data rewrite for this task.
+
+The task 2.4 checkbox remains open pending acceptance of the experimental contract.
