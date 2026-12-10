@@ -8,6 +8,7 @@ export type QuizDetail = Quiz & { hostable: boolean; errors: ReadinessError[] };
 export type QuizSummary = Omit<Quiz, 'questions'> & {
   questionCount: number;
   hostable: boolean;
+  errors?: ReadinessError[];
 };
 
 export interface QuizAuthoringUseCasePort {

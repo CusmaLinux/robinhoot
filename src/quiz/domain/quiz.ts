@@ -125,6 +125,75 @@ function questionMappingReadiness(
   return errors;
 }
 
+function matchingReadiness(
+  question: MatchingQuizQuestion,
+  field: string,
+): ReadinessError[] {
+  const errors = [
+    {
+      field: `${field}.type`,
+      code: 'MATCHING_NOT_PLAYABLE',
+      message: 'Matching is currently available for authoring only',
+    },
+  ];
+  const pairCount = question.correctPairs.length;
+  if (pairCount < 2)
+    errors.push({
+      field: `${field}.correctPairs`,
+      code: 'MATCHING_PAIR_COUNT',
+      message: 'Matching requires at least two pairs',
+    });
+  if (
+    pairCount !== question.leftItems.length ||
+    pairCount !== question.rightItems.length
+  )
+    errors.push({
+      field: `${field}.correctPairs`,
+      code: 'MATCHING_COVERAGE',
+      message: 'Pair every item to host this question',
+    });
+  for (const side of ['leftItems', 'rightItems'] as const) {
+    question[side].forEach(({ text }, index) => {
+      if (!text.trim())
+        errors.push({
+          field: `${field}.${side}[${index}].text`,
+          code: 'REQUIRED',
+          message: 'Item text is required',
+        });
+    });
+  }
+  return errors;
+}
+
+function choiceOptionReadiness(
+  question: ChoiceQuizQuestion,
+  field: string,
+): ReadinessError[] {
+  const errors: ReadinessError[] = [];
+  const optionCount = question.type === 'true-false' ? 2 : 4;
+  if (question.options.length !== optionCount)
+    errors.push({
+      field: `${field}.options`,
+      code: 'OPTION_COUNT',
+      message: `Question must contain ${optionCount === 2 ? 'two' : 'four'} options`,
+    });
+  question.options.forEach((option, optionIndex) => {
+    if (!option.text.trim())
+      errors.push({
+        field: `${field}.options[${optionIndex}].text`,
+        code: 'REQUIRED',
+        message: 'Option text is required',
+      });
+  });
+  if (question.correctOptionIds.length !== 1)
+    errors.push({
+      field: `${field}.correctOptionIds`,
+      code: 'CORRECT_OPTION_COUNT',
+      message: 'Question must have exactly one correct option',
+    });
+  return errors;
+}
+
 export function quizReadiness(quiz: Quiz): {
   hostable: boolean;
   errors: ReadinessError[];
@@ -145,42 +214,17 @@ export function quizReadiness(quiz: Quiz): {
   quiz.questions.forEach((question, index) => {
     const field = `questions[${index}]`;
     errors.push(...questionImageErrors(question, field));
-    if (question.type === 'matching') {
-      errors.push({
-        field: `${field}.type`,
-        code: 'MATCHING_NOT_PLAYABLE',
-        message: 'Matching is currently available for authoring only',
-      });
-      return;
-    }
-    errors.push(...questionMappingReadiness(question, field));
+    if (question.type === 'matching')
+      errors.push(...matchingReadiness(question, field));
+    else errors.push(...questionMappingReadiness(question, field));
     if (!question.prompt.trim())
       errors.push({
         field: `${field}.prompt`,
         code: 'REQUIRED',
         message: 'Prompt is required',
       });
-    const optionCount = question.type === 'true-false' ? 2 : 4;
-    if (question.options.length !== optionCount)
-      errors.push({
-        field: `${field}.options`,
-        code: 'OPTION_COUNT',
-        message: `Question must contain ${optionCount === 2 ? 'two' : 'four'} options`,
-      });
-    question.options.forEach((option, optionIndex) => {
-      if (!option.text.trim())
-        errors.push({
-          field: `${field}.options[${optionIndex}].text`,
-          code: 'REQUIRED',
-          message: 'Option text is required',
-        });
-    });
-    if (question.correctOptionIds.length !== 1)
-      errors.push({
-        field: `${field}.correctOptionIds`,
-        code: 'CORRECT_OPTION_COUNT',
-        message: 'Question must have exactly one correct option',
-      });
+    if (question.type !== 'matching')
+      errors.push(...choiceOptionReadiness(question, field));
     if (!isSupportedDuration(question.durationSeconds))
       errors.push({
         field: `${field}.durationSeconds`,
@@ -202,22 +246,10 @@ function assertMatchingStructure(
     question.rightItems.length,
     question.correctPairs.length,
   ];
-  if (sizes.some((size) => size < 2 || size > MAX_MATCHING_PAIRS))
+  if (sizes.some((size) => size > MAX_MATCHING_PAIRS))
     throw new InvalidQuizStructureError(
-      `${field}: Matching requires two to six items per side and two to six pairs`,
+      `${field}: Matching supports at most six items per side and six pairs`,
     );
-  if (!isSupportedDuration(question.durationSeconds))
-    throw new InvalidQuizStructureError(
-      `${field}.durationSeconds: must be 10, 20, 30, or 60 seconds`,
-    );
-  if (!question.prompt.trim())
-    throw new InvalidQuizStructureError(`${field}.prompt: is required`);
-  for (const side of ['leftItems', 'rightItems'] as const) {
-    if (question[side].some(({ text }) => !text.trim()))
-      throw new InvalidQuizStructureError(
-        `${field}.${side}: item text is required`,
-      );
-  }
   assertMatchingPairs(question, field);
 }
 
@@ -240,13 +272,13 @@ function assertMatchingPairs(
     question.correctPairs.map(({ rightId }) => rightId.toLowerCase()),
   );
   if (
-    question.correctPairs.length !== leftIds.length ||
-    question.correctPairs.length !== rightIds.length ||
-    !leftIds.every((id) => pairedLeft.has(id)) ||
-    !rightIds.every((id) => pairedRight.has(id))
+    pairedLeft.size !== question.correctPairs.length ||
+    pairedRight.size !== question.correctPairs.length ||
+    ![...pairedLeft].every((id) => leftIds.includes(id)) ||
+    ![...pairedRight].every((id) => rightIds.includes(id))
   )
     throw new InvalidQuizStructureError(
-      `${field}.correctPairs: must form one-to-one pairs covering both sides`,
+      `${field}.correctPairs: must form one-to-one pairs using items from their respective sides`,
     );
 }
 

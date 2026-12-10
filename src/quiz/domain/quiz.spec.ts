@@ -60,11 +60,27 @@ describe('Matching question structure', () => {
     },
   );
 
-  it.each([1, 7])('rejects a Matching question with %i pairs', (pairCount) => {
-    expect(() =>
-      assertQuizStructure(quiz([matchingQuestion(pairCount)])),
-    ).toThrow('two to six');
+  it('rejects a Matching question with seven pairs', () => {
+    expect(() => assertQuizStructure(quiz([matchingQuestion(7)]))).toThrow(
+      'at most six',
+    );
   });
+
+  it.each([0, 1])(
+    'saves a draft with %i Matching pairs but requires more for readiness',
+    (pairCount) => {
+      const draft = quiz([matchingQuestion(pairCount)]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const { hostable, errors } = quizReadiness(draft);
+      expect(hostable).toBe(false);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: 'questions[0].correctPairs',
+          code: 'MATCHING_PAIR_COUNT',
+        },
+      );
+    },
+  );
 
   it('rejects duplicate Matching item IDs across the two sides', () => {
     const matching = matchingQuestion();
@@ -83,32 +99,48 @@ describe('Matching question structure', () => {
     },
   );
 
-  it.each(['unknown', 'wrong-side', 'unpaired'] as const)(
+  it.each(['unknown', 'wrong-side'] as const)(
     'rejects a Matching mapping with an item that is %s',
     (problem) => {
       const matching = matchingQuestion(3);
-      if (problem === 'unpaired') matching.correctPairs.pop();
-      else
-        matching.correctPairs[0].rightId =
-          problem === 'wrong-side' ? matching.leftItems[0].id : 'absent';
+      matching.correctPairs[0].rightId =
+        problem === 'wrong-side' ? matching.leftItems[0].id : 'absent';
       expect(() => assertQuizStructure(quiz([matching]))).toThrow('one-to-one');
     },
   );
 
-  it.each([null, 15])('rejects Matching duration %s', (durationSeconds) => {
-    const matching = { ...matchingQuestion(), durationSeconds };
-    expect(() => assertQuizStructure(quiz([matching]))).toThrow(
-      'durationSeconds',
-    );
-  });
+  it.each([null, 15])(
+    'reports Matching duration %s as pending',
+    (durationSeconds) => {
+      const matching = { ...matchingQuestion(), durationSeconds };
+      const draft = quiz([matching]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const { errors } = quizReadiness(draft);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: 'questions[0].durationSeconds',
+          code: 'DURATION',
+        },
+      );
+    },
+  );
 
   it.each(['prompt', 'leftItems', 'rightItems'] as const)(
-    'rejects blank Matching text in %s',
+    'reports blank Matching text in %s as pending',
     (field) => {
       const matching = matchingQuestion();
       if (field === 'prompt') matching.prompt = ' ';
       else matching[field][0].text = ' ';
-      expect(() => assertQuizStructure(quiz([matching]))).toThrow(field);
+      const draft = quiz([matching]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const path = field === 'prompt' ? field : `${field}[0].text`;
+      const { errors } = quizReadiness(draft);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: `questions[0].${path}`,
+          code: 'REQUIRED',
+        },
+      );
     },
   );
 });

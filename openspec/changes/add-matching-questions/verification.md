@@ -34,3 +34,42 @@ The experiment accepts complete Matching questions. Saving incomplete Matching d
 - `pnpm run test:e2e --runInBand` passed 170 tests in four suites, including existing live gameplay regressions.
 - Source and test TypeScript checks, read-only ESLint and Prettier on changed TypeScript, the Nest build, strict OpenSpec validation, and `git diff --check` passed.
 - Fallow audit against `origin/main` passed with zero introduced findings in the final code.
+
+## Experimental task 2.2
+
+On 2026-12-09, the implementation branch started clean at signed commit `5f2eb16`. The existing dependencies and `robinhoot-99-m1-pg` container were reused. A connection to `127.0.0.1:55499/robinhoot_issue99_m1_test` confirmed the seven previously applied migrations. GitHub reported that the [documentary PR #100](https://github.com/CusmaLinux/robinhoot/pull/100) had merged at `a19e942` and that issue #99 was open. The merge added the proposal artifacts to main. H0 and maintainer acceptance of the implementation remain pending.
+
+### Behavior and decisions
+
+- Accept zero to six items per side and zero to six associations with valid, distinct endpoints. An empty list, an unpaired item, blank prompt/item text, and a null or otherwise structurally valid unsupported duration can be saved. Required properties and the existing DTO limits still apply.
+- Derive `MATCHING_PAIR_COUNT`, `MATCHING_COVERAGE`, `REQUIRED`, and `DURATION` where applicable, with field paths for the pending content. Matching also retains `MATCHING_NOT_PLAYABLE` even when the question is complete.
+- Save and reopen return the same derived readiness. `GET /quizzes` includes the same `errors` for summaries containing Matching while retaining the existing summary shape for quizzes with only Multiple Choice or True/False. Summaries omit questions and answer keys.
+- Existing nested DTO validation and domain checks reject excess collections, unexpected fields, duplicate UUIDs, repeated endpoints, and unknown or wrong-side references. The owner-scoped JSONB write runs only after validation. HTTP tests compare the reopened draft with the previous response, including both timestamps, after each rejection.
+- Both complete and incomplete Matching quizzes return `QUIZ_NOT_HOSTABLE` from `POST /rooms`. A new direct regression verifies that the snapshot reader also refuses a Matching quiz marked `hostable: true` by its input port.
+
+### Observed TDD cycles
+
+| Behavior                                     | RED                                                                                                         | GREEN                                                                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save and reopen an incomplete Matching draft | The real HTTP PUT returned 400 because the domain required at least two pairs during structural validation. | PUT and GET returned 200 with the saved pairing subset and field-level readiness. The reviewed coverage also includes empty collections through HTTP. |
+| Permit unfinished text and duration          | Five unit cases failed because blank text and null or unsupported duration still threw a structural error.  | Save validation accepted those values and readiness identified the affected fields.                                                                   |
+| Retain readiness across HTTP projections     | Save, reopen, and the room refusal agreed, but the HTTP test failed because the list omitted errors.        | The Matching summary returned the same errors without question content.                                                                               |
+
+The refactor shares prompt and duration readiness across formats and preserves legacy option validation and error ordering. The existing authoring port and JSONB persistence keep their ownership and validation responsibilities. Static code and security reviews found no blocking issues. The review's suggestion to exercise empty lists through the DTO was incorporated. No migration, conversion, gameplay behavior, or final Swagger update was part of this experiment.
+
+### Suite results
+
+| Check                                        | Task 2.1 baseline | Task 2.2            |
+| -------------------------------------------- | ----------------- | ------------------- |
+| Unit tests                                   | 273 in 27 suites  | 274 in 28 suites    |
+| PostgreSQL integration                       | 190 in 7 suites   | 202 in 7 suites     |
+| E2E                                          | 170 in 4 suites   | 170 in 4 suites     |
+| Unit line coverage                           | 48.80%            | 49.77%              |
+| Unit branch coverage                         | 54.34%            | 54.76%              |
+| Fallow introduced findings for the increment | 0                 | 0 against `5f2eb16` |
+
+The new unit suite isolates the snapshot gate. Authoring domain tests were updated from the 2.1 rejection rules to the draft/readiness contract. The 12 additional HTTP cases comprise three positive readiness round trips and nine structural rejections that preserve saved data and timestamps. The E2E tests are unchanged regressions. Source and test TypeScript checks, changed-file formatting, the Nest build, strict OpenSpec validation, and `git diff --check` passed. Repo-wide read-only lint reported zero errors and two existing auth-test warnings.
+
+The cumulative Fallow comparison with `origin/main` flagged the unchanged `toQuestionDto` from 2.1 when supplied only unit coverage. A focused HTTP coverage run passed all 25 selected cases and measured 92% line coverage across that DTO file and the snapshot reader. Using the combined unit and HTTP coverage, the cumulative audit passed with zero introduced findings. Thresholds and suppressions were unchanged. Architecture boundaries and rule packs are unconfigured in Fallow, so the review checked owner scope and dependency direction directly.
+
+The 2.2 checkbox remains open pending acceptance. Scoring, report versioning, and the final public contract remain open under H0.
