@@ -1,4 +1,7 @@
-import { TRUE_FALSE_OPTIONS } from '../src/quiz/domain/quiz';
+import {
+  TRUE_FALSE_OPTIONS,
+  type MatchingQuizQuestion,
+} from '../src/quiz/domain/quiz';
 import 'dotenv/config';
 import { randomUUID } from 'crypto';
 import { INestApplication } from '@nestjs/common';
@@ -81,6 +84,29 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       options,
       correctOptionIds: [options[0].id],
       durationSeconds: 20,
+    };
+  }
+
+  function matchingQuestion(pairCount = 2): MatchingQuizQuestion {
+    const leftItems = Array.from({ length: pairCount }, (_, index) => ({
+      id: randomUUID(),
+      text: `Concept ${index + 1}`,
+    }));
+    const rightItems = Array.from({ length: pairCount }, (_, index) => ({
+      id: randomUUID(),
+      text: `Definition ${index + 1}`,
+    }));
+    return {
+      id: randomUUID(),
+      type: 'matching',
+      prompt: 'Match the concepts to their definitions.',
+      durationSeconds: 20,
+      leftItems,
+      rightItems,
+      correctPairs: leftItems.map(({ id }, index) => ({
+        leftId: id,
+        rightId: rightItems[index].id,
+      })),
     };
   }
 
@@ -214,6 +240,110 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       hostable: true,
       questions: [imageQuestion],
     });
+  });
+
+  it('saves and reopens a complete Matching question from an empty draft', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Comandos de terminal', questions: [matching] });
+
+    expect({ status: saved.status, body: saved.body as unknown }).toMatchObject(
+      {
+        status: 200,
+        body: { questions: [matching] },
+      },
+    );
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect((reopened.body as { questions: unknown[] }).questions).toEqual([
+      matching,
+    ]);
+  });
+
+  it('keeps a mixed draft with six Matching pairs and an image authoring-only', async () => {
+    const draft = await createDraft();
+    const matching = {
+      ...matchingQuestion(6),
+      imageUrl: 'https://unreachable.invalid/reference.png?version=1',
+      imageDescription: 'Reference image',
+    };
+    matching.correctPairs[0].leftId =
+      matching.correctPairs[0].leftId.toUpperCase();
+    const truth = {
+      ...question('True or False?'),
+      type: 'true-false',
+      options: TRUE_FALSE_OPTIONS,
+      correctOptionIds: [TRUE_FALSE_OPTIONS[0].id],
+    };
+    const questions = [question(), matching, truth];
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Mixed draft', questions })
+      .expect(200);
+    const fields = [
+      {
+        field: 'questions[1].type',
+        code: 'MATCHING_NOT_PLAYABLE',
+        message: 'Matching is currently available for authoring only',
+      },
+    ];
+    expect(saved.body).toMatchObject({
+      questions,
+      hostable: false,
+      errors: fields,
+    });
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(reopened.body).toEqual(saved.body);
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: draft.id, requestId: randomUUID() })
+      .expect(400, {
+        statusCode: 400,
+        code: 'QUIZ_NOT_HOSTABLE',
+        message: 'Quiz is not hostable',
+        fields,
+      });
+  });
+
+  it('identifies an invalid Matching pair UUID at the HTTP boundary', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    matching.correctPairs[0].leftId = 'invalid';
+
+    const rejected = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Invalid UUID', questions: [matching] })
+      .expect(400);
+    expect((rejected.body as { message: string[] }).message).toEqual([
+      expect.stringContaining('leftId must be a UUID'),
+    ]);
+  });
+
+  it.each([
+    ['a malformed pair', { correctPairs: [null] }],
+    ['a legacy option field', { options: [] }],
+    ['an invalid image URL', { imageUrl: 'http://example.test/image.png' }],
+  ])('rejects a Matching payload with %s', async (_label, overrides) => {
+    const draft = await createDraft();
+    await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({
+        title: 'Invalid Matching draft',
+        questions: [{ ...matchingQuestion(), ...overrides }],
+      })
+      .expect(400);
   });
 
   it('saves and reopens hostable True/False choices without changing their IDs', async () => {

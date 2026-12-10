@@ -18,9 +18,14 @@ export class OwnedQuizSnapshotReader implements QuizSnapshotReaderPort {
   async readOwned(ownerId: string, quizId: string): Promise<QuizSnapshot> {
     const quiz = await this.quizzes.read(ownerId, quizId);
     if (!quiz) throw new QuizNotFoundError('Quiz not found');
-    if (!quiz.hostable) throw new QuizNotHostableError(quiz.errors);
+    const { questions } = quiz;
+    if (
+      !quiz.hostable ||
+      !questions.every((question) => question.type !== 'matching')
+    )
+      throw new QuizNotHostableError(quiz.errors);
     return {
-      version: quiz.questions.some(
+      version: questions.some(
         (question) =>
           question.type === 'true-false' ||
           question.imageUrl !== undefined ||
@@ -30,7 +35,7 @@ export class OwnedQuizSnapshotReader implements QuizSnapshotReaderPort {
         : 1,
       sourceQuizId: quiz.id,
       title: quiz.title,
-      questions: quiz.questions.map((question) => ({
+      questions: questions.map((question) => ({
         ...question,
         durationSeconds: question.durationSeconds!,
       })),

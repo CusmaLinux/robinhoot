@@ -14,7 +14,13 @@ export const TRUE_FALSE_OPTIONS: readonly Readonly<QuizOption>[] =
     }),
   ]);
 
-function truthMappingError(question: QuizQuestion): string | undefined {
+export const MAX_MATCHING_PAIRS = 6;
+
+function isSupportedDuration(seconds: number | null): boolean {
+  return [10, 20, 30, 60].some((duration) => duration === seconds);
+}
+
+function truthMappingError(question: ChoiceQuizQuestion): string | undefined {
   if (question.type !== 'true-false') return;
   if (
     question.options.length !== 2 ||
@@ -27,16 +33,28 @@ function truthMappingError(question: QuizQuestion): string | undefined {
     return 'must contain the fixed True/False choices in order';
 }
 
-export interface QuizQuestion {
+interface QuizQuestionFields {
   id: string;
-  type: 'multiple-choice' | 'true-false';
   prompt: string;
   imageUrl?: string;
   imageDescription?: string;
-  options: QuizOption[];
-  correctOptionIds: string[];
   durationSeconds: number | null;
 }
+
+export interface ChoiceQuizQuestion extends QuizQuestionFields {
+  type: 'multiple-choice' | 'true-false';
+  options: QuizOption[];
+  correctOptionIds: string[];
+}
+
+export interface MatchingQuizQuestion extends QuizQuestionFields {
+  type: 'matching';
+  leftItems: QuizOption[];
+  rightItems: QuizOption[];
+  correctPairs: { leftId: string; rightId: string }[];
+}
+
+export type QuizQuestion = ChoiceQuizQuestion | MatchingQuizQuestion;
 
 export interface QuizContent {
   title: string;
@@ -83,7 +101,7 @@ function questionImageErrors(
 }
 
 function questionMappingReadiness(
-  question: QuizQuestion,
+  question: ChoiceQuizQuestion,
   field: string,
 ): ReadinessError[] {
   const errors: ReadinessError[] = [];
@@ -127,6 +145,14 @@ export function quizReadiness(quiz: Quiz): {
   quiz.questions.forEach((question, index) => {
     const field = `questions[${index}]`;
     errors.push(...questionImageErrors(question, field));
+    if (question.type === 'matching') {
+      errors.push({
+        field: `${field}.type`,
+        code: 'MATCHING_NOT_PLAYABLE',
+        message: 'Matching is currently available for authoring only',
+      });
+      return;
+    }
     errors.push(...questionMappingReadiness(question, field));
     if (!question.prompt.trim())
       errors.push({
@@ -155,10 +181,7 @@ export function quizReadiness(quiz: Quiz): {
         code: 'CORRECT_OPTION_COUNT',
         message: 'Question must have exactly one correct option',
       });
-    if (
-      question.durationSeconds === null ||
-      ![10, 20, 30, 60].includes(question.durationSeconds)
-    )
+    if (!isSupportedDuration(question.durationSeconds))
       errors.push({
         field: `${field}.durationSeconds`,
         code: 'DURATION',
@@ -169,6 +192,102 @@ export function quizReadiness(quiz: Quiz): {
 }
 
 export class InvalidQuizStructureError extends Error {}
+
+function assertMatchingStructure(
+  question: MatchingQuizQuestion,
+  field: string,
+): void {
+  const sizes = [
+    question.leftItems.length,
+    question.rightItems.length,
+    question.correctPairs.length,
+  ];
+  if (sizes.some((size) => size < 2 || size > MAX_MATCHING_PAIRS))
+    throw new InvalidQuizStructureError(
+      `${field}: Matching requires two to six items per side and two to six pairs`,
+    );
+  if (!isSupportedDuration(question.durationSeconds))
+    throw new InvalidQuizStructureError(
+      `${field}.durationSeconds: must be 10, 20, 30, or 60 seconds`,
+    );
+  if (!question.prompt.trim())
+    throw new InvalidQuizStructureError(`${field}.prompt: is required`);
+  for (const side of ['leftItems', 'rightItems'] as const) {
+    if (question[side].some(({ text }) => !text.trim()))
+      throw new InvalidQuizStructureError(
+        `${field}.${side}: item text is required`,
+      );
+  }
+  assertMatchingPairs(question, field);
+}
+
+function assertMatchingPairs(
+  question: MatchingQuizQuestion,
+  field: string,
+): void {
+  const leftIds = question.leftItems.map(({ id }) => id.toLowerCase());
+  const rightIds = question.rightItems.map(({ id }) => id.toLowerCase());
+  if (
+    new Set([...leftIds, ...rightIds]).size !==
+    leftIds.length + rightIds.length
+  )
+    throw new InvalidQuizStructureError(`${field}: duplicate item IDs`);
+
+  const pairedLeft = new Set(
+    question.correctPairs.map(({ leftId }) => leftId.toLowerCase()),
+  );
+  const pairedRight = new Set(
+    question.correctPairs.map(({ rightId }) => rightId.toLowerCase()),
+  );
+  if (
+    question.correctPairs.length !== leftIds.length ||
+    question.correctPairs.length !== rightIds.length ||
+    !leftIds.every((id) => pairedLeft.has(id)) ||
+    !rightIds.every((id) => pairedRight.has(id))
+  )
+    throw new InvalidQuizStructureError(
+      `${field}.correctPairs: must form one-to-one pairs covering both sides`,
+    );
+}
+
+function assertChoiceStructure(
+  question: ChoiceQuizQuestion,
+  field: string,
+  previous?: ChoiceQuizQuestion,
+): void {
+  if (
+    previous &&
+    previous.type !== question.type &&
+    question.options.some((option) =>
+      previous.options.some(
+        (old) => old.id.toLowerCase() === option.id.toLowerCase(),
+      ),
+    )
+  )
+    throw new InvalidQuizStructureError(
+      `${field}.options: type conversion requires new choice IDs; stale mappings cannot be retained`,
+    );
+  const mappingError = truthMappingError(question);
+  if (mappingError)
+    throw new InvalidQuizStructureError(`${field}.options: ${mappingError}`);
+  const optionIds = question.options.map((option) => option.id.toLowerCase());
+  if (new Set(optionIds).size !== optionIds.length) {
+    throw new InvalidQuizStructureError(
+      `${field}.options: duplicate option IDs`,
+    );
+  }
+  const correctIds = question.correctOptionIds.map((id) => id.toLowerCase());
+  if (new Set(correctIds).size !== correctIds.length) {
+    throw new InvalidQuizStructureError(
+      `${field}.correctOptionIds: duplicate correct-option IDs`,
+    );
+  }
+  if (correctIds.some((id) => !optionIds.includes(id))) {
+    throw new InvalidQuizStructureError(
+      `${field}.correctOptionIds: must reference options in this question`,
+    );
+  }
+}
 
 export function assertQuizStructure(
   content: QuizContent,
@@ -181,7 +300,8 @@ export function assertQuizStructure(
     throw new InvalidQuizStructureError('questions: duplicate question IDs');
   }
   content.questions.forEach((question, index) => {
-    const imageError = questionImageErrors(question, `questions[${index}]`)[0];
+    const field = `questions[${index}]`;
+    const imageError = questionImageErrors(question, field)[0];
     if (imageError)
       throw new InvalidQuizStructureError(
         `${imageError.field}: ${imageError.message}`,
@@ -192,40 +312,19 @@ export function assertQuizStructure(
     if (
       oldQuestion &&
       oldQuestion.type !== question.type &&
-      question.options.some((option) =>
-        oldQuestion.options.some(
-          (old) => old.id.toLowerCase() === option.id.toLowerCase(),
-        ),
-      )
+      (oldQuestion.type === 'matching' || question.type === 'matching')
     )
       throw new InvalidQuizStructureError(
-        `questions[${index}].options: type conversion requires new choice IDs; stale mappings cannot be retained`,
+        `${field}.type: Matching type conversion is not supported yet`,
       );
-    const mappingError = truthMappingError(question);
-    if (mappingError)
-      throw new InvalidQuizStructureError(
-        `questions[${index}].options: ${mappingError}`,
-      );
-    const optionIds = question.options.map((option) => option.id.toLowerCase());
-    if (new Set(optionIds).size !== optionIds.length) {
-      throw new InvalidQuizStructureError(
-        `questions[${index}].options: duplicate option IDs`,
-      );
+    if (question.type === 'matching') {
+      assertMatchingStructure(question, field);
+      return;
     }
-    const correctIds = question.correctOptionIds.map((id) => id.toLowerCase());
-    if (new Set(correctIds).size !== correctIds.length) {
-      throw new InvalidQuizStructureError(
-        `questions[${index}].correctOptionIds: duplicate correct-option IDs`,
-      );
-    }
-    if (
-      question.correctOptionIds.some(
-        (id) => !optionIds.includes(id.toLowerCase()),
-      )
-    ) {
-      throw new InvalidQuizStructureError(
-        `questions[${index}].correctOptionIds: must reference options in this question`,
-      );
-    }
+    assertChoiceStructure(
+      question,
+      field,
+      oldQuestion?.type === 'matching' ? undefined : oldQuestion,
+    );
   });
 }

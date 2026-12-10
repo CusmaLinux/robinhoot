@@ -1,5 +1,6 @@
 import { isQuestionImageUrl } from '../../../domain/question-image';
-import { Type } from 'class-transformer';
+import { MAX_MATCHING_PAIRS } from '../../../domain/quiz';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -28,14 +29,10 @@ class QuizOptionDto {
   text!: string;
 }
 
-export class QuizQuestionDto {
+class QuizQuestionFieldsDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   id!: string;
-
-  @ApiProperty({ enum: ['multiple-choice', 'true-false'] })
-  @IsIn(['multiple-choice', 'true-false'])
-  type!: 'multiple-choice' | 'true-false';
 
   @ApiProperty({ maxLength: 2000 })
   @IsString()
@@ -66,6 +63,25 @@ export class QuizQuestionDto {
   imageDescription?: string;
 
   @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 0,
+    maximum: 3600,
+    description: 'Null for unset; hostable values: 10, 20, 30, 60.',
+  })
+  @ValidateIf((_object, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(3600)
+  durationSeconds!: number | null;
+}
+
+export class QuizQuestionDto extends QuizQuestionFieldsDto {
+  @ApiProperty({ enum: ['multiple-choice', 'true-false'] })
+  @IsIn(['multiple-choice', 'true-false'])
+  type!: 'multiple-choice' | 'true-false';
+
+  @ApiProperty({
     type: [QuizOptionDto],
     maxItems: 4,
     description:
@@ -87,19 +103,47 @@ export class QuizQuestionDto {
   @ArrayMaxSize(4)
   @IsUUID('all', { each: true })
   correctOptionIds!: string[];
+}
 
-  @ApiProperty({
-    type: 'integer',
-    nullable: true,
-    minimum: 0,
-    maximum: 3600,
-    description: 'Null for unset; hostable values: 10, 20, 30, 60.',
-  })
-  @ValidateIf((_object, value) => value !== null)
-  @IsInt()
-  @Min(0)
-  @Max(3600)
-  durationSeconds!: number | null;
+class MatchingPairDto {
+  @IsUUID()
+  leftId!: string;
+
+  @IsUUID()
+  rightId!: string;
+}
+
+class MatchingQuizQuestionDto extends QuizQuestionFieldsDto {
+  @IsIn(['matching'])
+  type!: 'matching';
+
+  @IsArray()
+  @ArrayMaxSize(MAX_MATCHING_PAIRS)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => QuizOptionDto)
+  leftItems!: QuizOptionDto[];
+
+  @IsArray()
+  @ArrayMaxSize(MAX_MATCHING_PAIRS)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => QuizOptionDto)
+  rightItems!: QuizOptionDto[];
+
+  @IsArray()
+  @ArrayMaxSize(MAX_MATCHING_PAIRS)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => MatchingPairDto)
+  correctPairs!: MatchingPairDto[];
+}
+
+function toQuestionDto(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return 'type' in value && value.type === 'matching'
+    ? plainToInstance(MatchingQuizQuestionDto, value)
+    : plainToInstance(QuizQuestionDto, value);
 }
 
 export class SaveQuizDto {
@@ -118,6 +162,10 @@ export class SaveQuizDto {
   @ArrayMaxSize(20)
   @IsObject({ each: true })
   @ValidateNested({ each: true })
-  @Type(() => QuizQuestionDto)
-  questions!: QuizQuestionDto[];
+  @Transform(
+    ({ value }: { value: unknown }) =>
+      Array.isArray(value) ? value.map(toQuestionDto) : value,
+    { toClassOnly: true },
+  )
+  questions!: (QuizQuestionDto | MatchingQuizQuestionDto)[];
 }
