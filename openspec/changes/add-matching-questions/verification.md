@@ -73,3 +73,49 @@ The new unit suite isolates the snapshot gate. Authoring domain tests were updat
 The cumulative Fallow comparison with `origin/main` flagged the unchanged `toQuestionDto` from 2.1 when supplied only unit coverage. A focused HTTP coverage run passed all 25 selected cases and measured 92% line coverage across that DTO file and the snapshot reader. Using the combined unit and HTTP coverage, the cumulative audit passed with zero introduced findings. Thresholds and suppressions were unchanged. Architecture boundaries and rule packs are unconfigured in Fallow, so the review checked owner scope and dependency direction directly.
 
 The 2.2 checkbox remains open pending acceptance. Scoring, report versioning, and the final public contract remain open under H0.
+
+## Experimental task 2.3
+
+On 2026-12-10, the implementation branch started clean at signed merge commit `4d83953`, after task 2.2 at `c63cc0e`. The branch contained the current `origin/main` commit `a19e942` for the merged documentary PR #100, with four local commits ahead and zero behind. Issue #99 was open without comments. H0 and maintainer acceptance of the implementation remain pending.
+
+The existing dependencies and `robinhoot-99-m1-pg` were reused. The test connection identified `robinhoot_issue99_m1_test` and seven applied migrations. Before the first RED, 54 unit and 26 HTTP integration regressions passed on the merged base, including complete and incomplete Matching drafts, identity validation, and the hosting guard.
+
+### TDD and conversion outcomes
+
+The first HTTP test saved a Multiple Choice question alongside an unchanged sibling, rejected a conversion with a stale endpoint, and then tried a valid replacement at the same question ID. The valid PUT returned 400 because the 2.1 guard disallowed Matching conversions. After the domain change, the same test passed. The extended regression also rejects case-insensitive reuse of a prior choice ID in a valid Matching mapping. Both rejected writes preserve the previous draft and timestamps.
+
+The refactor uses a shared conversion check for all question types. It compares the replacement IDs with the prior IDs of that same owned question, case insensitively. Existing option and pair-specific validators still check the target shape. It is valid to use an ID that occurs only in another question. The other three conversion directions and the new edit, reorder, authorization, and fixture cases passed on their first focused runs. Those passes are regression coverage.
+
+| Conversion                 | Verified outcome                                                                                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Multiple Choice → Matching | Same question ID, fresh items for that question, explicit pairs, unchanged sibling and `hostable:false`.                                                                                                              |
+| True/False → Matching      | Same question ID, explicit pairs and `QUIZ_NOT_HOSTABLE` on room creation.                                                                                                                                            |
+| Matching → Multiple Choice | Same question ID, explicit new choices and normal readiness. Room creation returns 201 once Matching is absent.                                                                                                       |
+| Matching → True/False      | Same question ID, exact fixed choices and normal readiness. Room creation returns 201 once Matching is absent. A collision with a fixed choice ID requires replacing that item in the source Matching question first. |
+
+The edit regression changes labels and reorders both lists independently without altering retained IDs or associations. It also adds and removes items, rejects a pair referencing a removed item, checks that the rejected write preserves the prior response and timestamps, and saves the explicit replacement mapping.
+
+### Ownership, history, and hosting
+
+HTTP cases reject an edit and a conversion by a foreign user or administrator with 404 and by invalid or expired JWTs with 401. The owner reopens the exact earlier draft after each attempt. The application and Kysely adapter still use the owner-scoped JSONB path. The authorization controls, schema, and deployment configuration were unchanged.
+
+The Multiple Choice question from the archived v1 report fixture and an independent True/False quiz fixture were seeded into JSONB before reading. Both reopened with the original question IDs, option IDs, correct answers and timestamps, could be hosted, and retained their stored rows without a rewrite. Existing complete and incomplete Matching regression cases still reject room creation with `QUIZ_NOT_HOSTABLE`. The direct snapshot-reader regression continues to deny Matching even if the authoring port reports `hostable:true`.
+
+### Task 2.3 verification results
+
+| Check                                       | Task 2.2 baseline | Task 2.3            |
+| ------------------------------------------- | ----------------- | ------------------- |
+| Unit tests                                  | 274 in 28 suites  | 276 in 28 suites    |
+| PostgreSQL integration                      | 202 in 7 suites   | 214 in 7 suites     |
+| E2E                                         | 170 in 4 suites   | 170 in 4 suites     |
+| Unit line coverage                          | 49.77%            | 49.82%              |
+| Unit branch coverage                        | 54.76%            | 54.61%              |
+| Fallow findings introduced by the increment | 0                 | 0 against `c63cc0e` |
+
+The increment adds two domain cases, one for each prior Matching side, and twelve HTTP cases across the conversion matrix, identity collision and edit regressions, authorization and historical fixtures. The unchanged E2E suite was rerun. The unit coverage run repeated all 276 unit cases. The focused HTTP coverage rerun passed 28 cases and measured 100% line coverage in aggregate for the selected DTO and snapshot-reader files.
+
+Fallow passed against `c63cc0e` and against `origin/main` with zero introduced findings, using combined unit and focused HTTP coverage for the cumulative comparison. The source and test TypeScript checks, repo-wide read-only ESLint, changed-file Prettier, Nest build, strict OpenSpec validation, and Git whitespace checks passed. ESLint retained the two existing auth-test warnings. CodeGraph was skipped because the checkout has no index.
+
+The read-only code and security reviews found no blockers. They checked the previous-question scope of identity comparisons, legacy error precedence, owner-scoped validation before writes, the absence of raw IDs in conversion errors, and the independent snapshot gate. The read-before-write flow retains the documented last-write-wins behavior for full replacements.
+
+This is technical verification of the experiment. The task 2.3 checkbox remains open pending maintainer acceptance. The final contract and Swagger work belong to 2.4. Scoring, report versioning, and H0 remain pending.

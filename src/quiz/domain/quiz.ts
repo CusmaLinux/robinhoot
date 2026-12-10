@@ -282,23 +282,36 @@ function assertMatchingPairs(
     );
 }
 
+function questionItemIds(question: QuizQuestion): string[] {
+  const items =
+    question.type === 'matching'
+      ? [...question.leftItems, ...question.rightItems]
+      : question.options;
+  return items.map(({ id }) => id.toLowerCase());
+}
+
+function assertTypeConversion(
+  question: QuizQuestion,
+  field: string,
+  previous: QuizQuestion | undefined,
+): void {
+  if (!previous || previous.type === question.type) return;
+  const previousIds = new Set(questionItemIds(previous));
+  if (!questionItemIds(question).some((id) => previousIds.has(id))) return;
+
+  const target =
+    question.type === 'matching'
+      ? `${field}.type: type conversion requires new item IDs`
+      : `${field}.options: type conversion requires new choice IDs`;
+  throw new InvalidQuizStructureError(
+    `${target}; stale mappings cannot be retained`,
+  );
+}
+
 function assertChoiceStructure(
   question: ChoiceQuizQuestion,
   field: string,
-  previous?: ChoiceQuizQuestion,
 ): void {
-  if (
-    previous &&
-    previous.type !== question.type &&
-    question.options.some((option) =>
-      previous.options.some(
-        (old) => old.id.toLowerCase() === option.id.toLowerCase(),
-      ),
-    )
-  )
-    throw new InvalidQuizStructureError(
-      `${field}.options: type conversion requires new choice IDs; stale mappings cannot be retained`,
-    );
   const mappingError = truthMappingError(question);
   if (mappingError)
     throw new InvalidQuizStructureError(`${field}.options: ${mappingError}`);
@@ -341,22 +354,8 @@ export function assertQuizStructure(
     const oldQuestion = previous?.questions.find(
       (old) => old.id.toLowerCase() === question.id.toLowerCase(),
     );
-    if (
-      oldQuestion &&
-      oldQuestion.type !== question.type &&
-      (oldQuestion.type === 'matching' || question.type === 'matching')
-    )
-      throw new InvalidQuizStructureError(
-        `${field}.type: Matching type conversion is not supported yet`,
-      );
-    if (question.type === 'matching') {
-      assertMatchingStructure(question, field);
-      return;
-    }
-    assertChoiceStructure(
-      question,
-      field,
-      oldQuestion?.type === 'matching' ? undefined : oldQuestion,
-    );
+    assertTypeConversion(question, field, oldQuestion);
+    if (question.type === 'matching') assertMatchingStructure(question, field);
+    else assertChoiceStructure(question, field);
   });
 }

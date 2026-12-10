@@ -52,6 +52,20 @@ function quiz(questions: QuizQuestion[] = [completeQuestion()]): Quiz {
 }
 
 describe('Matching question structure', () => {
+  it.each(['leftItems', 'rightItems'] as const)(
+    'rejects reusing an ID from %s when converting Matching to Multiple Choice',
+    (side) => {
+      const previous = matchingQuestion();
+      const choice = { ...completeQuestion(), id: previous.id.toUpperCase() };
+      choice.options[0].id = previous[side][0].id.toUpperCase();
+      choice.correctOptionIds = [choice.options[0].id];
+
+      expect(() =>
+        assertQuizStructure(quiz([choice]), quiz([previous])),
+      ).toThrow('type conversion requires new choice IDs');
+    },
+  );
+
   it.each([10, 20, 30, 60])(
     'accepts six complete Matching pairs at %i seconds',
     (durationSeconds) => {
