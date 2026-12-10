@@ -17,6 +17,17 @@ import { TestPool } from './test-pool';
 import { TEACHER_VERIFICATION_MAIL } from '../../src/auth/application/ports/out/teacher-verification.port';
 import type { TeacherVerificationMailPort } from '../../src/auth/application/ports/out/teacher-verification.port';
 
+function createTestPool(maxConnections: number): TestPool {
+  return new TestPool({
+    host: process.env.DB_HOST || 'localhost',
+    database: process.env.DB_NAME || 'robinhoot',
+    user: process.env.DB_USER || 'postgres',
+    password: process.env.DB_PASSWORD || 'postgres',
+    port: parseInt(process.env.DB_PORT || '5432', 10),
+    max: maxConnections,
+  });
+}
+
 export async function createTestApp(
   options: {
     validation?: boolean;
@@ -31,14 +42,7 @@ export async function createTestApp(
   pool: TestPool;
   db: Kysely<Database>;
 }> {
-  const pool = new TestPool({
-    host: process.env.DB_HOST || 'localhost',
-    database: process.env.DB_NAME || 'robinhoot',
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres',
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    max: options.maxConnections ?? 1,
-  });
+  const pool = createTestPool(options.maxConnections ?? 1);
 
   const db = new Kysely<Database>({
     dialect: new PostgresDialect({ pool }),

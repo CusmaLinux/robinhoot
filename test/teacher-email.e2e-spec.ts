@@ -18,7 +18,7 @@ describe('Teacher email verification', () => {
   let db: Kysely<Database>;
   let server: Server;
   let failNextDelivery = false;
-  const previousOrigin = process.env.CORS_ORIGIN;
+  const previousEnv = process.env;
   const messages: { email: string; token: string }[] = [];
   const mail: TeacherVerificationMailPort = {
     send(email, token) {
@@ -48,22 +48,12 @@ describe('Teacher email verification', () => {
   beforeAll(async () => {
     if (!process.env.DB_NAME?.endsWith('_test'))
       throw new Error('Dedicated test database required');
-    const previous = { ...process.env };
-    Object.assign(process.env, env);
-    try {
-      ({ app, db } = await createTestApp({
-        validation: true,
-        maxConnections: 4,
-        teacherVerificationMail: mail,
-      }));
-    } finally {
-      // The Origin check reads the environment on each request.
-      for (const name of Object.keys(env)) {
-        if (name === 'CORS_ORIGIN') continue;
-        if (previous[name] === undefined) delete process.env[name];
-        else process.env[name] = previous[name];
-      }
-    }
+    process.env = { ...previousEnv, ...env };
+    ({ app, db } = await createTestApp({
+      validation: true,
+      maxConnections: 4,
+      teacherVerificationMail: mail,
+    }));
 
     await app.listen(0, '127.0.0.1');
     server = app.getHttpServer() as Server;
@@ -85,8 +75,7 @@ describe('Teacher email verification', () => {
   });
 
   afterAll(async () => {
-    if (previousOrigin === undefined) delete process.env.CORS_ORIGIN;
-    else process.env.CORS_ORIGIN = previousOrigin;
+    process.env = previousEnv;
     if (!app) return;
     try {
       await db

@@ -16,14 +16,40 @@ export function teacherRegistrationPolicy(
     throw new Error('Invalid TEACHER_REGISTRATION_MODE for this environment');
   }
 
-  const domain = env.TEACHER_EMAIL_DOMAIN?.trim().toLowerCase();
+  const addresses = institutionalEmails(
+    env.TEACHER_EMAIL_DOMAIN,
+    env.TEACHER_EMAIL_ALLOWLIST,
+  );
+  const exceptions = exceptionEmails(env.TEACHER_EMAIL_EXCEPTIONS);
+  const uiUrl = verificationUiUrl(env);
+
+  const smtpAppPassword = env.TEACHER_SMTP_APP_PASSWORD?.replaceAll(/\s/g, '');
+  if (!smtpAppPassword) {
+    throw new Error(
+      'TEACHER_SMTP_APP_PASSWORD is required in verification mode',
+    );
+  }
+
+  return {
+    mode,
+    uiUrl,
+    allowedEmails: new Set([...addresses, ...exceptions]),
+    smtpAppPassword,
+  };
+}
+
+function institutionalEmails(
+  configuredDomain: string | undefined,
+  allowlist: string | undefined,
+): string[] {
+  const domain = configuredDomain?.trim().toLowerCase();
   if (!domain || domain.length > 253 || !institutionalDomain.test(domain)) {
     throw new Error(
       'TEACHER_EMAIL_DOMAIN must specify an exact .edu.co domain',
     );
   }
 
-  const addresses = (env.TEACHER_EMAIL_ALLOWLIST ?? '')
+  const addresses = (allowlist ?? '')
     .split(',')
     .map((address) => address.trim().toLowerCase());
   if (
@@ -37,8 +63,11 @@ export function teacherRegistrationPolicy(
       'TEACHER_EMAIL_ALLOWLIST must contain approved domain addresses',
     );
   }
+  return addresses;
+}
 
-  const exceptionList = env.TEACHER_EMAIL_EXCEPTIONS?.trim();
+function exceptionEmails(configuredExceptions?: string): string[] {
+  const exceptionList = configuredExceptions?.trim();
   const exceptions = exceptionList
     ? exceptionList.split(',').map((address) => address.trim().toLowerCase())
     : [];
@@ -53,41 +82,27 @@ export function teacherRegistrationPolicy(
       'TEACHER_EMAIL_EXCEPTIONS must contain exact email addresses',
     );
   }
+  return exceptions;
+}
 
-  let uiUrl: URL;
+function verificationUiUrl(env: NodeJS.ProcessEnv): string {
   try {
-    uiUrl = new URL(env.TEACHER_VERIFICATION_UI_URL ?? '');
+    const uiUrl = new URL(env.TEACHER_VERIFICATION_UI_URL ?? '');
     const local =
-      !production &&
+      env.NODE_ENV !== 'production' &&
       uiUrl.protocol === 'http:' &&
       ['localhost', '127.0.0.1', '[::1]'].includes(uiUrl.hostname);
     if (
       (uiUrl.protocol !== 'https:' && !local) ||
       !corsOptions(env).origin.includes(uiUrl.origin) ||
-      uiUrl.username ||
-      uiUrl.password ||
-      uiUrl.search ||
-      uiUrl.hash
+      [uiUrl.username, uiUrl.password, uiUrl.search, uiUrl.hash].some(Boolean)
     ) {
       throw new Error();
     }
+    return uiUrl.href;
   } catch {
     throw new Error(
       'TEACHER_VERIFICATION_UI_URL must be a URL on an allowed UI origin',
     );
   }
-
-  const smtpAppPassword = env.TEACHER_SMTP_APP_PASSWORD?.replaceAll(/\s/g, '');
-  if (!smtpAppPassword) {
-    throw new Error(
-      'TEACHER_SMTP_APP_PASSWORD is required in verification mode',
-    );
-  }
-
-  return {
-    mode,
-    uiUrl: uiUrl.href,
-    allowedEmails: new Set([...addresses, ...exceptions]),
-    smtpAppPassword,
-  };
 }
