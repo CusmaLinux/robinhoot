@@ -19,6 +19,7 @@ export interface Database {
   quizzes: QuizzesTable;
   teacher_sessions: TeacherSessionsTable;
   pending_teacher_registrations: PendingTeacherRegistrationsTable;
+  teacher_email_allowlist: { email: string };
 }
 
 export interface PendingTeacherRegistrationsTable {

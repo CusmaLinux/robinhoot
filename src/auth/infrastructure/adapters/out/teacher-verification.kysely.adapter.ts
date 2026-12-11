@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Kysely, sql } from 'kysely';
+import { Kysely, sql, type Expression } from 'kysely';
 import { KYSELY_TOKEN } from '../../../../database/database.provider';
 import type { Database } from '../../../../database/database.types';
 import type {
@@ -16,6 +16,17 @@ const tokenExpiresAt = sql<Date>`${now} + interval '30 minutes'`;
 const windowExpired = sql<boolean>`${sql.ref('pending_teacher_registrations.window_ends_at')} <= ${now}`;
 const maxSends = 5;
 
+function approvedEmail(
+  email: Expression<string>,
+  exceptions: readonly string[],
+) {
+  return sql<boolean>`(
+    ${email} = any(${exceptions}::text[]) or exists (
+      select 1 from teacher_email_allowlist as approved where approved.email = ${email}
+    )
+  )`;
+}
+
 async function hasAccount(db: Kysely<Database>, email: string) {
   return db
     .selectFrom('users')
@@ -28,9 +39,17 @@ async function hasAccount(db: Kysely<Database>, email: string) {
 export class TeacherVerificationKyselyAdapter implements TeacherVerificationRepository {
   constructor(@Inject(KYSELY_TOKEN) private readonly db: Kysely<Database>) {}
 
-  reserve(attempt: VerificationAttempt & { passwordHash: string }) {
+  reserve(
+    attempt: VerificationAttempt & { passwordHash: string },
+    exceptions: readonly string[],
+  ) {
     return this.db.transaction().execute(async (db) => {
-      if (await hasAccount(db, attempt.email)) return false;
+      const { allowed } = await db
+        .selectNoFrom(
+          approvedEmail(sql.val(attempt.email), exceptions).as('allowed'),
+        )
+        .executeTakeFirstOrThrow();
+      if (!allowed || (await hasAccount(db, attempt.email))) return false;
       const proof = {
         browser_key_hash: attempt.browserKeyHash,
         password_hash: attempt.passwordHash,
@@ -75,7 +94,7 @@ export class TeacherVerificationKyselyAdapter implements TeacherVerificationRepo
     });
   }
 
-  async resend(attempt: VerificationAttempt) {
+  async resend(attempt: VerificationAttempt, exceptions: readonly string[]) {
     const updated = await this.db
       .updateTable(table)
       .set({
@@ -85,6 +104,7 @@ export class TeacherVerificationKyselyAdapter implements TeacherVerificationRepo
         send_count: sql<number>`send_count + 1`,
       })
       .where('email', '=', attempt.email)
+      .where(approvedEmail(sql.ref(table + '.email'), exceptions))
       .where('browser_key_hash', '=', attempt.browserKeyHash)
       .where('next_send_at', '<=', now)
       .where('window_ends_at', '>', now)
@@ -95,7 +115,7 @@ export class TeacherVerificationKyselyAdapter implements TeacherVerificationRepo
 
   activate(
     proof: Omit<VerificationAttempt, 'email'>,
-    allowedEmails: readonly string[],
+    exceptions: readonly string[],
     credentials: { id: string; refreshHash: string },
   ) {
     return this.db.transaction().execute(async (db) => {
@@ -104,7 +124,7 @@ export class TeacherVerificationKyselyAdapter implements TeacherVerificationRepo
         .where('token_hash', '=', proof.tokenHash)
         .where('browser_key_hash', '=', proof.browserKeyHash)
         .where('token_expires_at', '>', now)
-        .where('email', 'in', allowedEmails)
+        .where(approvedEmail(sql.ref(table + '.email'), exceptions))
         .returning(['email', 'password_hash'])
         .executeTakeFirst();
       if (!pending || (await hasAccount(db, pending.email))) return;

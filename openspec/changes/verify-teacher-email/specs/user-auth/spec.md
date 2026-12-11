@@ -4,7 +4,7 @@
 
 ### Requirement: Account registration
 
-In verification mode, POST /auth/register SHALL accept an email, an 8–128-character password and a browser key. It SHALL create a pending registration only for an exact normalized match on the configured .edu.co allowlist or the external-address exceptions list. Pending registrations SHALL have no teacher access. Closed mode SHALL disable public registration. Legacy registration SHALL be available only outside production for local fixtures.
+In verification mode, POST /auth/register SHALL accept an email, an 8–128-character password and a browser key. It SHALL create a pending registration only for an exact normalized match on the private PostgreSQL allowlist of itp.edu.co addresses or the external-address exceptions list. Pending registrations SHALL have no teacher access. Closed mode SHALL disable public registration. Legacy registration SHALL be available only outside production for local fixtures.
 
 #### Scenario: Create an account
 
@@ -58,7 +58,7 @@ POST /auth/register/resend SHALL accept the email and matching browser key from 
 
 #### Scenario: Mail delivery fails
 
-- **WHEN** SMTP fails to accept the message
+- **WHEN** the Gmail API fails to accept the message
 - **THEN** the registration stays pending and the next eligible resend can issue a new link
 
 ### Requirement: Existing account rollout
@@ -69,3 +69,35 @@ Existing accounts SHALL retain their identifiers, credentials, sessions, and acc
 
 - **WHEN** an existing teacher presents valid credentials
 - **THEN** the existing login flow applies with the same account and privileges
+
+### Requirement: Private institutional roster import
+
+An authorized database operator SHALL be able to preview and atomically apply a complete CSV roster. The import SHALL normalize and validate exact itp.edu.co addresses and report additions and removals. The API SHALL use the current roster for new registration, resend, and pending activation without a restart.
+
+#### Scenario: Preview and apply a roster change
+
+- **WHEN** the operator previews a valid CSV
+- **THEN** the command reports additions and removals without changing registration eligibility
+- **WHEN** the operator explicitly applies the CSV
+- **THEN** the updated roster immediately governs new requests and existing accounts retain access
+- **AND** the import creates no accounts and sends no email
+
+#### Scenario: Reject an invalid import
+
+- **WHEN** an input row contains an invalid or non-institutional address
+- **THEN** the command rejects the file and leaves the roster intact
+
+### Requirement: Gmail HTTPS verification delivery
+
+The API SHALL send verification mail over HTTPS through the dedicated Gmail mailbox. Only the API SHALL have access to the OAuth settings `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, and `GMAIL_REFRESH_TOKEN`. The API SHALL renew short-lived access tokens as needed. Delivery failures SHALL preserve the existing generic acknowledgement and resend behavior.
+
+#### Scenario: Send a verification link
+
+- **WHEN** the API reserves a verification message
+- **THEN** it sends the link from the configured Robinhoot Gmail mailbox through the Gmail API
+
+#### Scenario: Refresh expired authorization
+
+- **GIVEN** the API has a valid refresh token for the sender mailbox
+- **WHEN** the current access token expires
+- **THEN** the API obtains a fresh access token before sending the next verification email

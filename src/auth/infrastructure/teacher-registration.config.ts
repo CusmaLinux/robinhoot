@@ -1,69 +1,44 @@
 import { isEmail } from 'class-validator';
 import { corsOptions } from '../../cors.config';
 import type { TeacherRegistrationPolicy } from '../application/ports/out/teacher-verification.port';
-
-const institutionalDomain =
-  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+edu\.co$/;
+import { TEACHER_INSTITUTIONAL_DOMAIN } from '../domain/teacher-email';
 
 export function teacherRegistrationPolicy(
   env = process.env,
 ): TeacherRegistrationPolicy {
   const production = env.NODE_ENV === 'production';
-  const mode =
-    env.TEACHER_REGISTRATION_MODE ?? (production ? 'closed' : 'legacy');
+  const mode = env.REGISTRATION_MODE ?? (production ? 'closed' : 'legacy');
   if (mode === 'closed' || (mode === 'legacy' && !production)) return { mode };
   if (mode !== 'verification') {
-    throw new Error('Invalid TEACHER_REGISTRATION_MODE for this environment');
+    throw new Error('Invalid REGISTRATION_MODE for this environment');
   }
 
-  const addresses = institutionalEmails(
-    env.TEACHER_EMAIL_DOMAIN,
-    env.TEACHER_EMAIL_ALLOWLIST,
-  );
-  const exceptions = exceptionEmails(env.TEACHER_EMAIL_EXCEPTIONS);
+  validateInstitutionalDomain(env.EMAIL_DOMAIN);
+  const exceptions = exceptionEmails(env.EMAIL_EXCEPTIONS);
   const uiUrl = verificationUiUrl(env);
-
-  const smtpAppPassword = env.TEACHER_SMTP_APP_PASSWORD?.replaceAll(/\s/g, '');
-  if (!smtpAppPassword) {
-    throw new Error(
-      'TEACHER_SMTP_APP_PASSWORD is required in verification mode',
-    );
-  }
 
   return {
     mode,
     uiUrl,
-    allowedEmails: new Set([...addresses, ...exceptions]),
-    smtpAppPassword,
+    exceptions,
+    gmail: {
+      clientId: requiredSetting(env, 'GMAIL_CLIENT_ID'),
+      clientSecret: requiredSetting(env, 'GMAIL_CLIENT_SECRET'),
+      refreshToken: requiredSetting(env, 'GMAIL_REFRESH_TOKEN'),
+    },
   };
 }
 
-function institutionalEmails(
-  configuredDomain: string | undefined,
-  allowlist: string | undefined,
-): string[] {
-  const domain = configuredDomain?.trim().toLowerCase();
-  if (!domain || domain.length > 253 || !institutionalDomain.test(domain)) {
-    throw new Error(
-      'TEACHER_EMAIL_DOMAIN must specify an exact .edu.co domain',
-    );
-  }
+function requiredSetting(env: NodeJS.ProcessEnv, key: string): string {
+  const value = env[key]?.trim();
+  if (!value) throw new Error(`${key} is required in verification mode`);
+  return value;
+}
 
-  const addresses = (allowlist ?? '')
-    .split(',')
-    .map((address) => address.trim().toLowerCase());
-  if (
-    addresses.some(
-      (address) =>
-        !isEmail(address, { allow_utf8_local_part: false }) ||
-        address.slice(address.lastIndexOf('@') + 1) !== domain,
-    )
-  ) {
-    throw new Error(
-      'TEACHER_EMAIL_ALLOWLIST must contain approved domain addresses',
-    );
+function validateInstitutionalDomain(domain = TEACHER_INSTITUTIONAL_DOMAIN) {
+  if (domain.trim().toLowerCase() !== TEACHER_INSTITUTIONAL_DOMAIN) {
+    throw new Error('EMAIL_DOMAIN must be itp.edu.co');
   }
-  return addresses;
 }
 
 function exceptionEmails(configuredExceptions?: string): string[] {
@@ -78,16 +53,14 @@ function exceptionEmails(configuredExceptions?: string): string[] {
         !isEmail(address, { allow_utf8_local_part: false }),
     )
   ) {
-    throw new Error(
-      'TEACHER_EMAIL_EXCEPTIONS must contain exact email addresses',
-    );
+    throw new Error('EMAIL_EXCEPTIONS must contain exact email addresses');
   }
   return exceptions;
 }
 
 function verificationUiUrl(env: NodeJS.ProcessEnv): string {
   try {
-    const uiUrl = new URL(env.TEACHER_VERIFICATION_UI_URL ?? '');
+    const uiUrl = new URL(env.VERIFICATION_UI_URL ?? '');
     const local =
       env.NODE_ENV !== 'production' &&
       uiUrl.protocol === 'http:' &&
@@ -102,7 +75,7 @@ function verificationUiUrl(env: NodeJS.ProcessEnv): string {
     return uiUrl.href;
   } catch {
     throw new Error(
-      'TEACHER_VERIFICATION_UI_URL must be a URL on an allowed UI origin',
+      'VERIFICATION_UI_URL must be a URL on an allowed UI origin',
     );
   }
 }

@@ -2,12 +2,13 @@ import { teacherRegistrationPolicy } from './teacher-registration.config';
 
 const production = {
   NODE_ENV: 'production',
-  TEACHER_REGISTRATION_MODE: 'verification',
-  TEACHER_EMAIL_DOMAIN: 'Example.edu.co',
-  TEACHER_EMAIL_ALLOWLIST: ' Teacher@Example.edu.co ',
-  CORS_ORIGIN: 'https://ui.example',
-  TEACHER_VERIFICATION_UI_URL: 'https://ui.example/verify-teacher',
-  TEACHER_SMTP_APP_PASSWORD: 'synthetic',
+  REGISTRATION_MODE: 'verification',
+  EMAIL_DOMAIN: 'Itp.edu.co',
+  CORS_ORIGIN: 'https://robinhoot-ui.pages.dev',
+  VERIFICATION_UI_URL: 'https://robinhoot-ui.pages.dev/verify-teacher',
+  GMAIL_CLIENT_ID: 'synthetic-client',
+  GMAIL_CLIENT_SECRET: 'synthetic-secret',
+  GMAIL_REFRESH_TOKEN: 'synthetic-refresh-token',
 };
 
 describe('teacher registration policy', () => {
@@ -18,63 +19,76 @@ describe('teacher registration policy', () => {
     expect(() =>
       teacherRegistrationPolicy({
         NODE_ENV: 'production',
-        TEACHER_REGISTRATION_MODE: 'legacy',
+        REGISTRATION_MODE: 'legacy',
       }),
-    ).toThrow('Invalid TEACHER_REGISTRATION_MODE');
+    ).toThrow('Invalid REGISTRATION_MODE');
   });
 
-  it('normalizes the exact allowlisted address and rejects neighboring domains', () => {
-    expect(teacherRegistrationPolicy(production)).toMatchObject({
-      allowedEmails: new Set(['teacher@example.edu.co']),
-    });
-    expect(() =>
-      teacherRegistrationPolicy({
-        ...production,
-        TEACHER_EMAIL_ALLOWLIST: 'teacher@sub.example.edu.co',
-      }),
-    ).toThrow('TEACHER_EMAIL_ALLOWLIST');
-    expect(() =>
-      teacherRegistrationPolicy({
-        ...production,
-        TEACHER_EMAIL_DOMAIN: 'example.com',
-      }),
-    ).toThrow('TEACHER_EMAIL_DOMAIN');
-  });
+  it.each(['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'])(
+    'requires %s in verification mode',
+    (name) => {
+      expect(() =>
+        teacherRegistrationPolicy({ ...production, [name]: ' ' }),
+      ).toThrow(`${name} is required`);
+    },
+  );
 
-  it('adds only configured exact external addresses to the institutional allowlist', () => {
+  it('defaults the institutional domain to itp.edu.co', () => {
     expect(
       teacherRegistrationPolicy({
         ...production,
-        TEACHER_EMAIL_EXCEPTIONS: ' First@Example.com,second@example.net ',
+        EMAIL_DOMAIN: undefined,
       }),
     ).toMatchObject({
-      allowedEmails: new Set([
-        'teacher@example.edu.co',
-        'first@example.com',
-        'second@example.net',
-      ]),
+      mode: 'verification',
+    });
+  });
+
+  it('uses the verification URL on the exact production UI origin', () => {
+    expect(teacherRegistrationPolicy(production)).toMatchObject({
+      uiUrl: 'https://robinhoot-ui.pages.dev/verify-teacher',
+    });
+  });
+
+  it('rejects a different institutional domain', () => {
+    expect(() =>
+      teacherRegistrationPolicy({
+        ...production,
+        EMAIL_DOMAIN: 'another.edu.co',
+      }),
+    ).toThrow('EMAIL_DOMAIN');
+  });
+
+  it('normalizes configured exact external address exceptions', () => {
+    expect(
+      teacherRegistrationPolicy({
+        ...production,
+        EMAIL_EXCEPTIONS: ' First@Example.com,second@example.net ',
+      }),
+    ).toMatchObject({
+      exceptions: ['first@example.com', 'second@example.net'],
     });
     expect(() =>
       teacherRegistrationPolicy({
         ...production,
-        TEACHER_EMAIL_EXCEPTIONS: '*@example.com',
+        EMAIL_EXCEPTIONS: '*@example.com',
       }),
-    ).toThrow('TEACHER_EMAIL_EXCEPTIONS');
+    ).toThrow('EMAIL_EXCEPTIONS');
   });
 
   it('rejects verification links on unapproved or insecure production origins', () => {
     expect(() =>
       teacherRegistrationPolicy({
         ...production,
-        TEACHER_VERIFICATION_UI_URL: 'https://untrusted.example/verify-teacher',
+        VERIFICATION_UI_URL: 'https://untrusted.example/verify-teacher',
       }),
-    ).toThrow('TEACHER_VERIFICATION_UI_URL');
+    ).toThrow('VERIFICATION_UI_URL');
     expect(() =>
       teacherRegistrationPolicy({
         ...production,
         CORS_ORIGIN: 'http://localhost:5173',
-        TEACHER_VERIFICATION_UI_URL: 'http://localhost:5173/verify-teacher',
+        VERIFICATION_UI_URL: 'http://localhost:5173/verify-teacher',
       }),
-    ).toThrow('TEACHER_VERIFICATION_UI_URL');
+    ).toThrow('VERIFICATION_UI_URL');
   });
 });

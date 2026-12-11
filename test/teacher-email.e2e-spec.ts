@@ -7,6 +7,7 @@ import { sql, type Kysely } from 'kysely';
 import request from 'supertest';
 import type { Database } from '../src/database/database.types';
 import type { TeacherVerificationMailPort } from '../src/auth/application/ports/out/teacher-verification.port';
+import { importTeacherAllowlist } from '../src/auth/infrastructure/adapters/out/teacher-allowlist.import';
 import { createTestApp, destroyTestApp } from './helpers/setup-test-app';
 
 const origin = 'http://localhost:5173';
@@ -24,25 +25,30 @@ describe('Teacher email verification', () => {
     send(email, token) {
       if (failNextDelivery) {
         failNextDelivery = false;
-        return Promise.reject(new Error('Synthetic SMTP failure'));
+        return Promise.reject(new Error('Synthetic Gmail delivery failure'));
       }
       messages.push({ email, token });
       return Promise.resolve();
     },
   };
-  const email = 'teacher@example.edu.co';
-  const existing = 'existing@example.edu.co';
-  const recoveryEmail = 'recovery@example.edu.co';
+  const email = 'teacher@itp.edu.co';
+  const existing = 'existing@itp.edu.co';
+  const recoveryEmail = 'recovery@itp.edu.co';
   const exception = 'teacher-exception@example.com';
-  const addresses = [email, existing, recoveryEmail, exception];
+  const added = 'roster-addition@itp.edu.co';
+  const removed = 'roster-removal@itp.edu.co';
+  const institutional = [email, existing, recoveryEmail, removed];
+  const addresses = [...institutional, exception, added];
+  const roster = (...emails: string[]) => ['email', ...emails].join('\n');
   const env = {
     CORS_ORIGIN: origin,
-    TEACHER_REGISTRATION_MODE: 'verification',
-    TEACHER_EMAIL_DOMAIN: 'example.edu.co',
-    TEACHER_EMAIL_ALLOWLIST: [email, existing, recoveryEmail].join(','),
-    TEACHER_EMAIL_EXCEPTIONS: exception,
-    TEACHER_VERIFICATION_UI_URL: `${origin}/verify-teacher`,
-    TEACHER_SMTP_APP_PASSWORD: 'synthetic',
+    REGISTRATION_MODE: 'verification',
+    EMAIL_DOMAIN: 'itp.edu.co',
+    EMAIL_EXCEPTIONS: exception,
+    VERIFICATION_UI_URL: `${origin}/verify-teacher`,
+    GMAIL_CLIENT_ID: 'synthetic-client',
+    GMAIL_CLIENT_SECRET: 'synthetic-secret',
+    GMAIL_REFRESH_TOKEN: 'synthetic-refresh-token',
   };
 
   beforeAll(async () => {
@@ -55,6 +61,7 @@ describe('Teacher email verification', () => {
       teacherVerificationMail: mail,
     }));
 
+    await importTeacherAllowlist(db, roster(...institutional), true);
     await app.listen(0, '127.0.0.1');
     server = app.getHttpServer() as Server;
     await db
@@ -83,6 +90,10 @@ describe('Teacher email verification', () => {
         .where('email', 'in', addresses)
         .execute();
       await db.deleteFrom('users').where('email', 'in', addresses).execute();
+      await db
+        .deleteFrom('teacher_email_allowlist')
+        .where('email', 'in', addresses)
+        .execute();
     } finally {
       await destroyTestApp(app, db);
     }
@@ -96,8 +107,8 @@ describe('Teacher email verification', () => {
 
   it('keeps eligibility private and reserves only exact approved addresses', async () => {
     for (const address of [
-      'other@example.edu.co',
-      'teacher@sub.example.edu.co',
+      'other@itp.edu.co',
+      'teacher@sub.itp.edu.co',
       existing,
     ]) {
       const response = await post('', {
@@ -244,6 +255,56 @@ describe('Teacher email verification', () => {
     await request(server)
       .post('/auth/login')
       .send({ email: exception, password })
+      .expect(200);
+  });
+
+  it('previews roster changes and applies eligibility on the running API', async () => {
+    const replacement = roster(
+      email,
+      recoveryEmail,
+      `"${added.toUpperCase()}"`,
+      added,
+    );
+    const expected = { additions: [added], removals: [existing, removed] };
+    const submit = (address: string) =>
+      post('', { email: address, password, browserKey }).expect(202);
+    const sent = (address: string) =>
+      messages.filter((message) => message.email === address);
+
+    await expect(importTeacherAllowlist(db, replacement)).resolves.toEqual(
+      expected,
+    );
+    await expect(
+      importTeacherAllowlist(db, roster('invalid@example.com'), true),
+    ).rejects.toThrow('CSV record 2');
+    await submit(added);
+    expect(sent(added)).toHaveLength(0);
+    await submit(removed);
+    expect(sent(removed)).toHaveLength(1);
+
+    await expect(
+      importTeacherAllowlist(db, replacement, true),
+    ).resolves.toEqual(expected);
+    await expect(importTeacherAllowlist(db, replacement)).resolves.toEqual({
+      additions: [],
+      removals: [],
+    });
+    await db
+      .updateTable('pending_teacher_registrations')
+      .set({ next_send_at: new Date(0) })
+      .where('email', '=', removed)
+      .execute();
+    await submit(removed);
+    await post('/resend', { email: removed, browserKey }).expect(202);
+    await post('/verify', { token: sent(removed)[0].token, browserKey }).expect(
+      401,
+    );
+    expect(sent(removed)).toHaveLength(1);
+    await submit(added);
+    expect(sent(added)).toHaveLength(1);
+    await request(server)
+      .post('/auth/login')
+      .send({ email: existing, password })
       .expect(200);
   });
 });

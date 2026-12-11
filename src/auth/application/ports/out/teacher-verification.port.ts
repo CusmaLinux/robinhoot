@@ -6,13 +6,19 @@ import type {
 export const TEACHER_REGISTRATION_POLICY = Symbol(
   'TEACHER_REGISTRATION_POLICY',
 );
+export interface GmailOAuthCredentials {
+  clientId: string;
+  clientSecret: string;
+  refreshToken: string;
+}
+
 export type TeacherRegistrationPolicy =
   | { mode: 'legacy' | 'closed' }
   | {
       mode: 'verification';
-      allowedEmails: ReadonlySet<string>;
+      exceptions: readonly string[];
       uiUrl: string;
-      smtpAppPassword: string;
+      gmail: GmailOAuthCredentials;
     };
 
 export const TEACHER_VERIFICATION_MAIL = Symbol('TEACHER_VERIFICATION_MAIL');
@@ -33,11 +39,15 @@ export interface VerificationAttempt {
 export interface TeacherVerificationRepository {
   reserve(
     attempt: VerificationAttempt & { passwordHash: string },
+    exceptions: readonly string[],
   ): Promise<boolean>;
-  resend(attempt: VerificationAttempt): Promise<boolean>;
+  resend(
+    attempt: VerificationAttempt,
+    exceptions: readonly string[],
+  ): Promise<boolean>;
   activate(
     proof: Omit<VerificationAttempt, 'email'>,
-    allowedEmails: readonly string[],
+    exceptions: readonly string[],
     session: { id: string; refreshHash: string },
   ): Promise<(TeacherSession & TeacherSessionAccount) | undefined>;
 }

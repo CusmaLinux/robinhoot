@@ -46,13 +46,15 @@ export class TeacherVerificationService {
     const passwordHash = await this.bcrypt.hash(password);
     const token = randomBytes(32).toString('base64url');
     if (
-      policy.allowedEmails.has(email) &&
-      (await this.registrations.reserve({
-        email,
-        passwordHash,
-        browserKeyHash: digest(browserKey),
-        tokenHash: digest(token),
-      }))
+      await this.registrations.reserve(
+        {
+          email,
+          passwordHash,
+          browserKeyHash: digest(browserKey),
+          tokenHash: digest(token),
+        },
+        policy.exceptions,
+      )
     ) {
       this.deliver(email, token);
     }
@@ -64,12 +66,14 @@ export class TeacherVerificationService {
     email = email.toLowerCase();
     const token = randomBytes(32).toString('base64url');
     if (
-      policy.allowedEmails.has(email) &&
-      (await this.registrations.resend({
-        email,
-        browserKeyHash: digest(browserKey),
-        tokenHash: digest(token),
-      }))
+      await this.registrations.resend(
+        {
+          email,
+          browserKeyHash: digest(browserKey),
+          tokenHash: digest(token),
+        },
+        policy.exceptions,
+      )
     ) {
       this.deliver(email, token);
     }
@@ -81,7 +85,7 @@ export class TeacherVerificationService {
     return this.sessions.issue((credentials) =>
       this.registrations.activate(
         { tokenHash: digest(token), browserKeyHash: digest(browserKey) },
-        [...policy.allowedEmails],
+        policy.exceptions,
         credentials,
       ),
     );
