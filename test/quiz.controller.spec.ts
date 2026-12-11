@@ -1,6 +1,13 @@
-import { TRUE_FALSE_OPTIONS } from '../src/quiz/domain/quiz';
+import {
+  TRUE_FALSE_OPTIONS,
+  type ChoiceQuizQuestion,
+  type MatchingQuizQuestion,
+  type ReadinessError,
+} from '../src/quiz/domain/quiz';
 import 'dotenv/config';
 import { randomUUID } from 'crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { Server } from 'net';
 import { Kysely, sql } from 'kysely';
@@ -24,19 +31,36 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
   let server: Server;
   let token: string;
 
+  function responseMedia(
+    operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
+    status: string,
+  ) {
+    const response = operation.responses[status];
+    if (!response || !('content' in response))
+      throw new Error('Missing response content');
+    return response.content?.['application/json'];
+  }
+
   function documentedExample(
     operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
     status: string,
   ): unknown {
-    const response = operation.responses[status];
-    if (!response || !('content' in response))
-      throw new Error('Missing response content');
-    const media = response.content?.['application/json'];
+    const media = responseMedia(operation, status);
     const schema = media?.schema;
     return (
       media?.example ??
       (schema && 'example' in schema ? schema.example : undefined)
     );
+  }
+
+  function documentedNamedExample(
+    operation: NonNullable<OpenAPIObject['paths'][string]['get']>,
+    name: string,
+  ): unknown {
+    const example = responseMedia(operation, '200')?.examples?.[name];
+    if (!example || !('value' in example))
+      throw new Error(`Missing response example: ${name}`);
+    return example.value;
   }
 
   beforeAll(async () => {
@@ -81,6 +105,38 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       options,
       correctOptionIds: [options[0].id],
       durationSeconds: 20,
+    };
+  }
+
+  function matchingQuestion(pairCount = 2): MatchingQuizQuestion {
+    const leftItems = Array.from({ length: pairCount }, (_, index) => ({
+      id: randomUUID(),
+      text: `Concept ${index + 1}`,
+    }));
+    const rightItems = Array.from({ length: pairCount }, (_, index) => ({
+      id: randomUUID(),
+      text: `Definition ${index + 1}`,
+    }));
+    return {
+      id: randomUUID(),
+      type: 'matching',
+      prompt: 'Match the concepts to their definitions.',
+      durationSeconds: 20,
+      leftItems,
+      rightItems,
+      correctPairs: leftItems.map(({ id }, index) => ({
+        leftId: id,
+        rightId: rightItems[index].id,
+      })),
+    };
+  }
+
+  function truthQuestion(): ChoiceQuizQuestion {
+    return {
+      ...question('True or False?'),
+      type: 'true-false',
+      options: [...TRUE_FALSE_OPTIONS],
+      correctOptionIds: [TRUE_FALSE_OPTIONS[1].id],
     };
   }
 
@@ -216,6 +272,292 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
     });
   });
 
+  it('saves and reopens a complete Matching question from an empty draft', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Comandos de terminal', questions: [matching] });
+
+    expect({ status: saved.status, body: saved.body as unknown }).toMatchObject(
+      {
+        status: 200,
+        body: { questions: [matching] },
+      },
+    );
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect((reopened.body as { questions: unknown[] }).questions).toEqual([
+      matching,
+    ]);
+  });
+
+  it.each([
+    ['no items', 0, 'MATCHING_PAIR_COUNT'],
+    ['a pending pair', 2, 'MATCHING_COVERAGE'],
+  ] as const)(
+    'saves and reopens a Matching draft with %s',
+    async (_label, itemCount, code) => {
+      const draft = await createDraft();
+      const matching = matchingQuestion(itemCount);
+      matching.correctPairs = matching.correctPairs.slice(0, 1);
+      const saved = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Incomplete Matching draft', questions: [matching] })
+        .expect(200);
+
+      expect(saved.body).toMatchObject({
+        questions: [matching],
+        hostable: false,
+      });
+      const { errors } = saved.body as { errors: ReadinessError[] };
+      expect(errors.map(({ field, code }) => [field, code])).toContainEqual([
+        'questions[0].correctPairs',
+        code,
+      ]);
+      const reopened = await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(reopened.body).toEqual(saved.body);
+    },
+  );
+
+  it('returns the same Matching readiness on save, reopen, list and rejected hosting', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    matching.prompt = '';
+    matching.leftItems.push({ id: randomUUID(), text: ' ' });
+    matching.rightItems[0].text = '';
+    matching.durationSeconds = null;
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Matching readiness', questions: [matching] })
+      .expect(200);
+
+    const { errors, createdAt, updatedAt } = saved.body as {
+      errors: ReadinessError[];
+      createdAt: string;
+      updatedAt: string;
+    };
+    expect(saved.body).toMatchObject({
+      hostable: false,
+      questions: [matching],
+    });
+    expect(errors.map(({ field, code }) => ({ field, code }))).toEqual([
+      { field: 'questions[0].type', code: 'MATCHING_NOT_PLAYABLE' },
+      { field: 'questions[0].correctPairs', code: 'MATCHING_COVERAGE' },
+      { field: 'questions[0].leftItems[2].text', code: 'REQUIRED' },
+      { field: 'questions[0].rightItems[0].text', code: 'REQUIRED' },
+      { field: 'questions[0].prompt', code: 'REQUIRED' },
+      { field: 'questions[0].durationSeconds', code: 'DURATION' },
+    ]);
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(reopened.body).toEqual(saved.body);
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: draft.id, requestId: randomUUID() })
+      .expect(400, {
+        statusCode: 400,
+        code: 'QUIZ_NOT_HOSTABLE',
+        message: 'Quiz is not hostable',
+        fields: errors,
+      });
+    const list = await request(server)
+      .get('/quizzes')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(list.body).toEqual([
+      {
+        id: draft.id,
+        title: 'Matching readiness',
+        questionCount: 1,
+        hostable: false,
+        errors,
+        createdAt,
+        updatedAt,
+      },
+    ]);
+  });
+
+  it('keeps a mixed draft with six Matching pairs and an image authoring-only', async () => {
+    const draft = await createDraft();
+    const matching = {
+      ...matchingQuestion(6),
+      imageUrl: 'https://unreachable.invalid/reference.png?version=1',
+      imageDescription: 'Reference image',
+    };
+    matching.correctPairs[0].leftId =
+      matching.correctPairs[0].leftId.toUpperCase();
+    const truth = {
+      ...question('True or False?'),
+      type: 'true-false',
+      options: TRUE_FALSE_OPTIONS,
+      correctOptionIds: [TRUE_FALSE_OPTIONS[0].id],
+    };
+    const questions = [question(), matching, truth];
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Mixed draft', questions })
+      .expect(200);
+    const fields = [
+      {
+        field: 'questions[1].type',
+        code: 'MATCHING_NOT_PLAYABLE',
+        message: 'Matching is currently available for authoring only',
+      },
+    ];
+    expect(saved.body).toMatchObject({
+      questions,
+      hostable: false,
+      errors: fields,
+    });
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(reopened.body).toEqual(saved.body);
+    await request(server)
+      .post('/rooms')
+      .auth(token, { type: 'bearer' })
+      .send({ quizId: draft.id, requestId: randomUUID() })
+      .expect(400, {
+        statusCode: 400,
+        code: 'QUIZ_NOT_HOSTABLE',
+        message: 'Quiz is not hostable',
+        fields,
+      });
+  });
+
+  it('identifies an invalid Matching pair UUID at the HTTP boundary', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    matching.correctPairs[0].leftId = 'invalid';
+
+    const rejected = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Invalid UUID', questions: [matching] })
+      .expect(400);
+    expect((rejected.body as { message: string[] }).message).toEqual([
+      expect.stringContaining('leftId must be a UUID'),
+    ]);
+  });
+
+  it.each([
+    ['a malformed pair', { correctPairs: [null] }],
+    ['a legacy option field', { options: [] }],
+    ['an invalid image URL', { imageUrl: 'http://example.test/image.png' }],
+  ])('rejects a Matching payload with %s', async (_label, overrides) => {
+    const draft = await createDraft();
+    await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({
+        title: 'Invalid Matching draft',
+        questions: [{ ...matchingQuestion(), ...overrides }],
+      })
+      .expect(400);
+  });
+
+  it.each([
+    ...(['leftItems', 'rightItems', 'correctPairs'] as const).map((field) => ({
+      label: `seven entries in ${field}`,
+      invalidQuestion: () => ({
+        ...matchingQuestion(),
+        [field]: matchingQuestion(7)[field],
+      }),
+      message: `${field} must contain no more than 6 elements`,
+    })),
+    {
+      label: 'an unexpected pair property',
+      invalidQuestion: () => {
+        const matching = matchingQuestion();
+        return {
+          ...matching,
+          correctPairs: [
+            { ...matching.correctPairs[0], unexpected: true },
+            matching.correctPairs[1],
+          ],
+        };
+      },
+      message: 'property unexpected should not exist',
+    },
+    {
+      label: 'a duplicate UUID across sides',
+      invalidQuestion: () => {
+        const matching = matchingQuestion();
+        matching.rightItems[0].id = matching.leftItems[0].id.toUpperCase();
+        return matching;
+      },
+      message: 'duplicate item IDs',
+    },
+    ...(['leftId', 'rightId'] as const).map((field) => ({
+      label: `a repeated ${field}`,
+      invalidQuestion: () => {
+        const matching = matchingQuestion();
+        matching.correctPairs[1][field] =
+          matching.correctPairs[0][field].toUpperCase();
+        return matching;
+      },
+      message: 'must form one-to-one pairs',
+    })),
+    {
+      label: 'a dangling endpoint',
+      invalidQuestion: () => {
+        const matching = matchingQuestion();
+        matching.correctPairs[0].rightId = randomUUID();
+        return matching;
+      },
+      message: 'must form one-to-one pairs',
+    },
+    {
+      label: 'an endpoint on the wrong side',
+      invalidQuestion: () => {
+        const matching = matchingQuestion();
+        matching.correctPairs[0].rightId = matching.leftItems[0].id;
+        return matching;
+      },
+      message: 'must form one-to-one pairs',
+    },
+  ])(
+    'preserves the saved draft after rejecting $label',
+    async ({ invalidQuestion, message }) => {
+      const draft = await createDraft();
+      const matching = matchingQuestion(1);
+      const saved = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Saved before rejection', questions: [matching] })
+        .expect(200);
+
+      const rejected = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Rejected replacement', questions: [invalidQuestion()] })
+        .expect(400);
+      expect((rejected.body as { message: string[] }).message).toEqual(
+        expect.arrayContaining([expect.stringContaining(message)]),
+      );
+
+      const reopened = await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(reopened.body).toEqual(saved.body);
+    },
+  );
+
   it('saves and reopens hostable True/False choices without changing their IDs', async () => {
     const draft = await createDraft();
     const truth = {
@@ -301,6 +643,333 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       .expect(200);
     expect(reopened.body).toEqual(saved.body);
   });
+
+  it('converts Multiple Choice to Matching while preserving the question ID', async () => {
+    const draft = await createDraft();
+    const original = question('Question to convert');
+    const sibling = question('Unchanged question');
+    const saved = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Before conversion', questions: [original, sibling] })
+      .expect(200);
+    const matching = { ...matchingQuestion(), id: original.id };
+    matching.leftItems[1].id = sibling.options[0].id;
+    matching.correctPairs[1].leftId = sibling.options[0].id;
+    const stale = {
+      ...matching,
+      correctPairs: [
+        { ...matching.correctPairs[0], leftId: original.options[0].id },
+        matching.correctPairs[1],
+      ],
+    };
+
+    const dangling = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Rejected conversion', questions: [stale, sibling] })
+      .expect(400);
+    expect((dangling.body as { message: string[] }).message[0]).toContain(
+      'must form one-to-one pairs',
+    );
+    const previousId = original.options[0].id.toUpperCase();
+    const reused = {
+      ...stale,
+      leftItems: [
+        { ...matching.leftItems[0], id: previousId },
+        matching.leftItems[1],
+      ],
+    };
+    const rejected = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'Rejected reuse', questions: [reused, sibling] })
+      .expect(400);
+    expect((rejected.body as { message: string[] }).message[0]).toContain(
+      'type conversion requires new item IDs',
+    );
+    const preserved = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(preserved.body).toEqual(saved.body);
+
+    const converted = await request(server)
+      .put(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .send({ title: 'After conversion', questions: [matching, sibling] });
+    expect({
+      status: converted.status,
+      body: converted.body as unknown,
+    }).toMatchObject({
+      status: 200,
+      body: { hostable: false, questions: [matching, sibling] },
+    });
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(reopened.body).toEqual(converted.body);
+  });
+
+  it.each([
+    ['true-false', 'matching'],
+    ['matching', 'multiple-choice'],
+    ['matching', 'true-false'],
+  ] as const)(
+    'converts %s to %s with an explicit replacement',
+    async (source, target) => {
+      const draft = await createDraft();
+      const original =
+        source === 'matching' ? matchingQuestion() : truthQuestion();
+      await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Original format', questions: [original] })
+        .expect(200);
+      const targetQuestion =
+        target === 'matching'
+          ? matchingQuestion()
+          : target === 'true-false'
+            ? truthQuestion()
+            : question();
+      const replacement = { ...targetQuestion, id: original.id };
+      const converted = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'New format', questions: [replacement] })
+        .expect(200);
+      const hostable = target !== 'matching';
+      expect(converted.body).toMatchObject({
+        hostable,
+        questions: [replacement],
+      });
+      const reopened = await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(reopened.body).toEqual(converted.body);
+      const room = await request(server)
+        .post('/rooms')
+        .auth(token, { type: 'bearer' })
+        .send({ quizId: draft.id, requestId: randomUUID() })
+        .expect(hostable ? 201 : 400);
+      expect(room.body).toMatchObject(
+        hostable ? { phase: 'lobby' } : { code: 'QUIZ_NOT_HOSTABLE' },
+      );
+    },
+  );
+
+  it('edits and reorders both Matching columns while preserving retained pairs', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion(3);
+    const sibling = question('Unchanged question');
+    const save = (candidate: MatchingQuizQuestion) =>
+      request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Matching edits', questions: [candidate, sibling] });
+    await save(matching).expect(200);
+
+    const edited = {
+      ...matching,
+      leftItems: [
+        { ...matching.leftItems[2], text: 'Edited concept' },
+        matching.leftItems[0],
+        matching.leftItems[1],
+      ],
+      rightItems: [
+        matching.rightItems[1],
+        matching.rightItems[2],
+        { ...matching.rightItems[0], text: 'Edited definition' },
+      ],
+    };
+    const reordered = await save(edited).expect(200);
+    expect(reordered.body).toMatchObject({
+      hostable: false,
+      questions: [edited, sibling],
+    });
+
+    const removed = matching.correctPairs[1];
+    const added = { leftId: randomUUID(), rightId: randomUUID() };
+    const replaced = {
+      ...edited,
+      leftItems: [
+        ...edited.leftItems.filter(({ id }) => id !== removed.leftId),
+        { id: added.leftId, text: 'New concept' },
+      ],
+      rightItems: [
+        ...edited.rightItems.filter(({ id }) => id !== removed.rightId),
+        { id: added.rightId, text: 'New definition' },
+      ],
+    };
+    await save(replaced).expect(400);
+    const preserved = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(preserved.body).toEqual(reordered.body);
+
+    const revised = {
+      ...replaced,
+      correctPairs: [
+        ...edited.correctPairs.filter(
+          ({ leftId }) => leftId !== removed.leftId,
+        ),
+        added,
+      ],
+    };
+    const saved = await save(revised).expect(200);
+    expect(saved.body).toMatchObject({
+      hostable: false,
+      questions: [revised, sibling],
+    });
+    const reopened = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(reopened.body).toEqual(saved.body);
+  });
+
+  it('requires replacing a colliding Matching ID before converting to True/False', async () => {
+    const draft = await createDraft();
+    const matching = matchingQuestion();
+    const truth = { ...truthQuestion(), id: matching.id };
+    const fixedId = truth.options[1].id;
+    const save = (candidate: MatchingQuizQuestion | ChoiceQuizQuestion) =>
+      request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Fixed ID collision', questions: [candidate] });
+    matching.rightItems[0].id = fixedId;
+    matching.correctPairs[0].rightId = fixedId;
+    const saved = await save(matching).expect(200);
+
+    const rejected = await save(truth).expect(400);
+    expect((rejected.body as { message: string[] }).message[0]).toContain(
+      'type conversion requires new choice IDs',
+    );
+    const preserved = await request(server)
+      .get(`/quizzes/${draft.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(preserved.body).toEqual(saved.body);
+
+    const replacementId = randomUUID();
+    matching.rightItems[0].id = replacementId;
+    matching.correctPairs[0].rightId = replacementId;
+    await save(matching).expect(200);
+    const converted = await save(truth).expect(200);
+    expect(converted.body).toMatchObject({
+      hostable: true,
+      questions: [truth],
+    });
+  });
+
+  it.each(['user', 'admin', 'invalid', 'expired'] as const)(
+    'denies a Matching edit and conversion with %s authorization',
+    async (actor) => {
+      const draft = await createDraft();
+      const matching = matchingQuestion();
+      const saved = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send({ title: 'Owned Matching draft', questions: [matching] })
+        .expect(200);
+      let attemptedToken = 'invalid-token';
+      let expectedStatus = 401;
+      if (actor === 'user' || actor === 'admin') {
+        attemptedToken = await loginAs(`matching-${actor}@example.com`, [
+          actor,
+        ]);
+        expectedStatus = 404;
+      }
+      if (actor === 'expired') {
+        const claims = new JwtService().decode<Record<string, unknown>>(token);
+        delete claims.iat;
+        delete claims.exp;
+        attemptedToken = new JwtService({
+          secret: process.env.JWT_SECRET,
+        }).sign(claims, { expiresIn: -1 });
+      }
+
+      const edited = { ...matching, prompt: 'Unauthorized text edit' };
+      const conversion = { ...question(), id: matching.id };
+      for (const candidate of [edited, conversion]) {
+        await request(server)
+          .put(`/quizzes/${draft.id}`)
+          .auth(attemptedToken, { type: 'bearer' })
+          .send({ title: 'Unauthorized replacement', questions: [candidate] })
+          .expect(expectedStatus);
+      }
+      const reopened = await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(reopened.body).toEqual(saved.body);
+    },
+  );
+
+  it.each(['multiple-choice', 'true-false'] as const)(
+    'reopens stored historical %s questions without rewriting them',
+    async (type) => {
+      type QuizFixture = { title: string; questions: ChoiceQuizQuestion[] };
+      const fixture =
+        type === 'multiple-choice'
+          ? (
+              JSON.parse(
+                readFileSync(
+                  join(__dirname, 'fixtures/legacy-report-v1.json'),
+                  'utf8',
+                ),
+              ) as { quiz: QuizFixture }
+            ).quiz
+          : (JSON.parse(
+              readFileSync(
+                join(__dirname, 'fixtures/legacy-true-false-quiz.json'),
+                'utf8',
+              ),
+            ) as QuizFixture);
+      const draft = await createDraft();
+      const storedAt = new Date('2026-10-27T16:00:00.000Z');
+      const persisted = await db
+        .updateTable('quizzes')
+        .set({
+          title: fixture.title,
+          questions: JSON.stringify(fixture.questions),
+          created_at: storedAt,
+          updated_at: storedAt,
+        })
+        .where('id', '=', draft.id)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+
+      const reopened = await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(reopened.body).toEqual({
+        id: draft.id,
+        title: fixture.title,
+        questions: fixture.questions,
+        createdAt: storedAt.toISOString(),
+        updatedAt: storedAt.toISOString(),
+        hostable: true,
+        errors: [],
+      });
+      await request(server)
+        .post('/rooms')
+        .auth(token, { type: 'bearer' })
+        .send({ quizId: draft.id, requestId: randomUUID() })
+        .expect(201);
+      const after = await db
+        .selectFrom('quizzes')
+        .selectAll()
+        .where('id', '=', draft.id)
+        .executeTakeFirstOrThrow();
+      expect(after).toEqual(persisted);
+    },
+  );
 
   it('converts a draft in both directions with explicit replacement mappings', async () => {
     const draft = await createDraft();
@@ -1114,6 +1783,73 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
     expect(read.body).toEqual(saved.body);
   });
 
+  it('describes three distinct question formats in the save and detail schemas', () => {
+    const { components } = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    const schemas = components!.schemas!;
+    const mapping = {
+      'multiple-choice': '#/components/schemas/MultipleChoiceQuizQuestionDto',
+      'true-false': '#/components/schemas/TrueFalseQuizQuestionDto',
+      matching: '#/components/schemas/MatchingQuizQuestionDto',
+    };
+    const questions = {
+      type: 'array',
+      maxItems: 20,
+      items: {
+        oneOf: Object.values(mapping).map(($ref) => ({ $ref })),
+        discriminator: { propertyName: 'type', mapping },
+      },
+    };
+    expect(schemas.SaveQuizDto).toMatchObject({
+      required: ['title', 'questions'],
+      properties: { questions },
+    });
+    expect(schemas.QuizDetailDto).toMatchObject({
+      properties: { questions },
+    });
+    for (const [type, path] of Object.entries(mapping)) {
+      expect(schemas[path.split('/').at(-1)!]).toMatchObject({
+        properties: { type: { type: 'string', enum: [type] } },
+      });
+    }
+    expect(schemas.TrueFalseQuizQuestionDto).toMatchObject({
+      properties: { options: { minItems: 2, maxItems: 2 } },
+    });
+    expect(schemas.MatchingQuizQuestionDto).toMatchObject({
+      required: expect.arrayContaining([
+        'leftItems',
+        'rightItems',
+        'correctPairs',
+      ]) as unknown,
+      properties: {
+        leftItems: { maxItems: 6 },
+        rightItems: { maxItems: 6 },
+        correctPairs: { maxItems: 6 },
+      },
+    });
+    expect(schemas.MatchingQuizQuestionDto).not.toHaveProperty(
+      'properties.options',
+    );
+    expect(schemas.QuizSummaryDto).toHaveProperty('properties.errors');
+    expect(schemas.QuizSummaryDto).not.toHaveProperty(
+      'required',
+      expect.arrayContaining(['errors']),
+    );
+    expect(schemas.ReadinessErrorDto).toMatchObject({
+      properties: {
+        code: {
+          enum: expect.arrayContaining([
+            'MATCHING_NOT_PLAYABLE',
+            'MATCHING_PAIR_COUNT',
+            'MATCHING_COVERAGE',
+          ]) as unknown,
+        },
+      },
+    });
+  });
+
   it.each(['hostable', 'incomplete', 'empty', 'mixed'])(
     'publishes a %s save example matching save and read',
     async (name) => {
@@ -1156,18 +1892,6 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
         .auth(token, { type: 'bearer' })
         .expect(200);
       expect(read.body).toEqual(saved.body);
-      expect(document.components?.schemas?.QuizDetailDto).toMatchObject({
-        properties: {
-          questions: {
-            type: 'array',
-            maxItems: 20,
-            items: { $ref: '#/components/schemas/QuizQuestionDto' },
-          },
-        },
-      });
-      expect(document.components?.schemas?.SaveQuizDto).toMatchObject({
-        required: ['title', 'questions'],
-      });
       const invalid = await request(server)
         .put(`/quizzes/${draft.id}`)
         .auth(token, { type: 'bearer' })
@@ -1187,6 +1911,112 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       expect(missing.body).toEqual(documentedExample(operation, '404'));
     },
   );
+
+  it.each(['matching', 'matchingIncomplete'])(
+    'executes the %s OpenAPI example against save, read, list and hosting',
+    async (name) => {
+      const { paths } = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addBearerAuth().build(),
+      );
+      const put = paths['/quizzes/{id}'].put!;
+      const requestBody = put.requestBody!;
+      if (!('content' in requestBody)) throw new Error('Missing PUT body');
+      const example = requestBody.content['application/json'].examples?.[name];
+      if (!example || !('value' in example))
+        throw new Error(`Missing request example: ${name}`);
+      const draft = await createDraft();
+      const saved = await request(server)
+        .put(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .send(example.value as object)
+        .expect(200);
+      const { id, createdAt, updatedAt, errors } = saved.body as {
+        id: string;
+        createdAt: string;
+        updatedAt: string;
+        errors: ReadinessError[];
+      };
+      const generatedFields = { id, createdAt, updatedAt };
+      expect(saved.body).toEqual({
+        ...(documentedNamedExample(put, name) as object),
+        ...generatedFields,
+      });
+      await request(server)
+        .get(`/quizzes/${draft.id}`)
+        .auth(token, { type: 'bearer' })
+        .expect(200, {
+          ...(documentedNamedExample(
+            paths['/quizzes/{id}'].get!,
+            name,
+          ) as object),
+          ...generatedFields,
+        });
+      const [summary] = documentedNamedExample(
+        paths['/quizzes'].get!,
+        name,
+      ) as object[];
+      await request(server)
+        .get('/quizzes')
+        .auth(token, { type: 'bearer' })
+        .expect(200, [{ ...summary, ...generatedFields }]);
+      await request(server)
+        .post('/rooms')
+        .auth(token, { type: 'bearer' })
+        .send({ quizId: draft.id, requestId: randomUUID() })
+        .expect(400, {
+          statusCode: 400,
+          code: 'QUIZ_NOT_HOSTABLE',
+          message: 'Quiz is not hostable',
+          fields: errors,
+        });
+    },
+  );
+
+  it('executes the Matching contract JSON and verifies rejection preserves the saved draft', async () => {
+    const markdown = readFileSync(
+      join(__dirname, '../docs/contracts/matching-questions.md'),
+      'utf8',
+    );
+    const examples = Object.fromEntries(
+      [
+        ...markdown.matchAll(
+          /<!-- matching-example: (\w+) -->\r?\n\r?\n```json\r?\n([\s\S]*?)\r?\n```/g,
+        ),
+      ].map(([, name, json]) => [name, JSON.parse(json) as unknown]),
+    );
+    const input = examples.request as {
+      title: string;
+      questions: MatchingQuizQuestion[];
+    };
+    const draft = await createDraft();
+    const url = `/quizzes/${draft.id}`;
+    const saved = await request(server)
+      .put(url)
+      .auth(token, { type: 'bearer' })
+      .send(input)
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      ...input,
+      ...(examples.readiness as object),
+    });
+    const [matching] = input.questions;
+    const [pair] = matching.correctPairs;
+    await request(server)
+      .put(url)
+      .auth(token, { type: 'bearer' })
+      .send({
+        ...input,
+        questions: [
+          { ...matching, correctPairs: [{ ...pair, rightId: pair.leftId }] },
+        ],
+      })
+      .expect(400, examples.invalid as object);
+    await request(server)
+      .get(url)
+      .auth(token, { type: 'bearer' })
+      .expect(200, saved.body as object);
+  });
 
   it('saves twenty hostable questions at the structural boundary', async () => {
     const draft = await createDraft();
@@ -1541,7 +2371,7 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       ...dynamicFields,
     });
     expect(body).toEqual({
-      ...(documentedExample(read, '200') as object),
+      ...(documentedNamedExample(read, 'empty') as object),
       ...dynamicFields,
     });
     const summaries = await request(server)
@@ -1549,10 +2379,12 @@ describe('Private quiz drafts (HTTP + PostgreSQL)', () => {
       .auth(token, { type: 'bearer' })
       .expect(200);
     expect(summaries.body).toEqual(
-      (documentedExample(list, '200') as object[]).map((example) => ({
-        ...example,
-        ...dynamicFields,
-      })),
+      (documentedNamedExample(list, 'emptyDraft') as object[]).map(
+        (example) => ({
+          ...example,
+          ...dynamicFields,
+        }),
+      ),
     );
   });
 

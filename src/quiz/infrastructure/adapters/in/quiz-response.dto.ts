@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { QuizQuestionDto } from './save-quiz.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { QuizQuestion } from '../../../domain/quiz';
+import { QUIZ_QUESTION_ARRAY_SCHEMA } from './save-quiz.dto';
 
 class ReadinessErrorDto {
   @ApiProperty({ example: 'title' })
@@ -16,6 +17,9 @@ class ReadinessErrorDto {
       'CORRECT_OPTION_MAPPING',
       'IMAGE_URL',
       'IMAGE_DESCRIPTION',
+      'MATCHING_NOT_PLAYABLE',
+      'MATCHING_PAIR_COUNT',
+      'MATCHING_COVERAGE',
     ],
   })
   code!: string;
@@ -42,6 +46,13 @@ export class QuizSummaryDto {
 
   @ApiProperty({ minimum: 0 })
   questionCount!: number;
+
+  @ApiPropertyOptional({
+    type: [ReadinessErrorDto],
+    description:
+      'Present when the draft contains Matching; contains the same readiness errors as detail.',
+  })
+  errors?: ReadinessErrorDto[];
 }
 
 export class QuizDetailDto {
@@ -52,11 +63,10 @@ export class QuizDetailDto {
   title!: string;
 
   @ApiProperty({
-    type: [QuizQuestionDto],
-    maxItems: 20,
+    ...QUIZ_QUESTION_ARRAY_SCHEMA,
     description: 'Saved questions in explicit array order.',
   })
-  questions!: QuizQuestionDto[];
+  questions!: QuizQuestion[];
 
   @ApiProperty({ format: 'date-time', type: String })
   createdAt!: Date;

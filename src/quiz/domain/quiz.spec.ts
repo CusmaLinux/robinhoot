@@ -2,11 +2,13 @@ import {
   TRUE_FALSE_OPTIONS,
   assertQuizStructure,
   quizReadiness,
+  type ChoiceQuizQuestion,
+  type MatchingQuizQuestion,
   type Quiz,
   type QuizQuestion,
 } from './quiz';
 
-function completeQuestion(): QuizQuestion {
+function completeQuestion(): ChoiceQuizQuestion {
   return {
     id: 'question',
     type: 'multiple-choice',
@@ -16,7 +18,30 @@ function completeQuestion(): QuizQuestion {
     durationSeconds: 20,
   };
 }
-function quiz(questions = [completeQuestion()]): Quiz {
+function matchingQuestion(pairCount = 2): MatchingQuizQuestion {
+  const leftItems = Array.from({ length: pairCount }, (_, index) => ({
+    id: `left-${index}`,
+    text: `Left ${index}`,
+  }));
+  const rightItems = Array.from({ length: pairCount }, (_, index) => ({
+    id: `right-${index}`,
+    text: `Right ${index}`,
+  }));
+  return {
+    id: 'matching-question',
+    type: 'matching',
+    prompt: 'Match the items',
+    durationSeconds: 20,
+    leftItems,
+    rightItems,
+    correctPairs: leftItems.map(({ id }, index) => ({
+      leftId: id,
+      rightId: rightItems[index].id,
+    })),
+  };
+}
+
+function quiz(questions: QuizQuestion[] = [completeQuestion()]): Quiz {
   return {
     id: 'quiz',
     title: 'Biology',
@@ -25,6 +50,114 @@ function quiz(questions = [completeQuestion()]): Quiz {
     updatedAt: new Date(),
   };
 }
+
+describe('Matching question structure', () => {
+  it.each(['leftItems', 'rightItems'] as const)(
+    'rejects reusing an ID from %s when converting Matching to Multiple Choice',
+    (side) => {
+      const previous = matchingQuestion();
+      const choice = { ...completeQuestion(), id: previous.id.toUpperCase() };
+      choice.options[0].id = previous[side][0].id.toUpperCase();
+      choice.correctOptionIds = [choice.options[0].id];
+
+      expect(() =>
+        assertQuizStructure(quiz([choice]), quiz([previous])),
+      ).toThrow('type conversion requires new choice IDs');
+    },
+  );
+
+  it.each([10, 20, 30, 60])(
+    'accepts six complete Matching pairs at %i seconds',
+    (durationSeconds) => {
+      const matching = { ...matchingQuestion(6), durationSeconds };
+      expect(() => assertQuizStructure(quiz([matching]))).not.toThrow();
+    },
+  );
+
+  it('rejects a Matching question with seven pairs', () => {
+    expect(() => assertQuizStructure(quiz([matchingQuestion(7)]))).toThrow(
+      'at most six',
+    );
+  });
+
+  it.each([0, 1])(
+    'saves a draft with %i Matching pairs but requires more for readiness',
+    (pairCount) => {
+      const draft = quiz([matchingQuestion(pairCount)]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const { hostable, errors } = quizReadiness(draft);
+      expect(hostable).toBe(false);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: 'questions[0].correctPairs',
+          code: 'MATCHING_PAIR_COUNT',
+        },
+      );
+    },
+  );
+
+  it('rejects duplicate Matching item IDs across the two sides', () => {
+    const matching = matchingQuestion();
+    matching.rightItems[0].id = matching.leftItems[0].id.toUpperCase();
+    expect(() => assertQuizStructure(quiz([matching]))).toThrow(
+      'duplicate item IDs',
+    );
+  });
+
+  it.each(['leftId', 'rightId'] as const)(
+    'rejects a repeated %s in Matching pairs',
+    (side) => {
+      const matching = matchingQuestion();
+      matching.correctPairs[1][side] = matching.correctPairs[0][side];
+      expect(() => assertQuizStructure(quiz([matching]))).toThrow('one-to-one');
+    },
+  );
+
+  it.each(['unknown', 'wrong-side'] as const)(
+    'rejects a Matching mapping with an item that is %s',
+    (problem) => {
+      const matching = matchingQuestion(3);
+      matching.correctPairs[0].rightId =
+        problem === 'wrong-side' ? matching.leftItems[0].id : 'absent';
+      expect(() => assertQuizStructure(quiz([matching]))).toThrow('one-to-one');
+    },
+  );
+
+  it.each([null, 15])(
+    'reports Matching duration %s as pending',
+    (durationSeconds) => {
+      const matching = { ...matchingQuestion(), durationSeconds };
+      const draft = quiz([matching]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const { errors } = quizReadiness(draft);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: 'questions[0].durationSeconds',
+          code: 'DURATION',
+        },
+      );
+    },
+  );
+
+  it.each(['prompt', 'leftItems', 'rightItems'] as const)(
+    'reports blank Matching text in %s as pending',
+    (field) => {
+      const matching = matchingQuestion();
+      if (field === 'prompt') matching.prompt = ' ';
+      else matching[field][0].text = ' ';
+      const draft = quiz([matching]);
+      expect(() => assertQuizStructure(draft)).not.toThrow();
+      const path = field === 'prompt' ? field : `${field}[0].text`;
+      const { errors } = quizReadiness(draft);
+      expect(errors.map(({ field, code }) => ({ field, code }))).toContainEqual(
+        {
+          field: `questions[0].${path}`,
+          code: 'REQUIRED',
+        },
+      );
+    },
+  );
+});
 
 describe('Quiz readiness', () => {
   it('prevents hosting or saving a persisted credential-bearing image reference', () => {

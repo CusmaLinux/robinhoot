@@ -108,3 +108,103 @@ export const INCOMPLETE_QUIZ_EXAMPLE = {
     },
   ],
 };
+
+const matchingQuestion = {
+  id: '10000000-0000-4000-8000-000000000003',
+  type: 'matching',
+  prompt: 'Match each command with its purpose.',
+  leftItems: [
+    { id: '30000000-0000-4000-8000-000000000001', text: 'ls' },
+    { id: '30000000-0000-4000-8000-000000000002', text: 'mkdir' },
+  ],
+  rightItems: [
+    { id: '40000000-0000-4000-8000-000000000002', text: 'Create directories' },
+    { id: '40000000-0000-4000-8000-000000000001', text: 'List files' },
+  ],
+  correctPairs: [
+    {
+      leftId: '30000000-0000-4000-8000-000000000001',
+      rightId: '40000000-0000-4000-8000-000000000001',
+    },
+    {
+      leftId: '30000000-0000-4000-8000-000000000002',
+      rightId: '40000000-0000-4000-8000-000000000002',
+    },
+  ],
+  durationSeconds: 20,
+};
+
+const matchingSave = {
+  title: 'Mixed classroom quiz',
+  questions: [...MIXED_QUIZ_EXAMPLE.questions, matchingQuestion],
+};
+
+const matchingIncompleteSave = {
+  title: 'Terminal commands',
+  questions: [
+    {
+      ...matchingQuestion,
+      correctPairs: matchingQuestion.correctPairs.slice(0, 1),
+      durationSeconds: null,
+    },
+  ],
+};
+
+function matchingDisabled(index: number) {
+  return {
+    field: `questions[${index}].type`,
+    code: 'MATCHING_NOT_PLAYABLE',
+    message: 'Matching is currently available for authoring only',
+  };
+}
+
+const matchingDetail = {
+  ...EMPTY_DRAFT_EXAMPLE,
+  ...matchingSave,
+  errors: [matchingDisabled(2)],
+};
+
+const matchingIncompleteDetail = {
+  ...EMPTY_DRAFT_EXAMPLE,
+  ...matchingIncompleteSave,
+  errors: [
+    matchingDisabled(0),
+    {
+      field: 'questions[0].correctPairs',
+      code: 'MATCHING_PAIR_COUNT',
+      message: 'Matching requires at least two pairs',
+    },
+    {
+      field: 'questions[0].correctPairs',
+      code: 'MATCHING_COVERAGE',
+      message: 'Pair every item to host this question',
+    },
+    {
+      field: 'questions[0].durationSeconds',
+      code: 'DURATION',
+      message: 'Duration must be 10, 20, 30, or 60 seconds',
+    },
+  ],
+};
+
+function matchingSummary({
+  questions,
+  ...summary
+}: typeof matchingDetail | typeof matchingIncompleteDetail) {
+  return [{ ...summary, questionCount: questions.length }];
+}
+
+export const MATCHING_SAVE_EXAMPLES = {
+  matching: { value: matchingSave },
+  matchingIncomplete: { value: matchingIncompleteSave },
+};
+
+export const MATCHING_DETAIL_EXAMPLES = {
+  matching: { value: matchingDetail },
+  matchingIncomplete: { value: matchingIncompleteDetail },
+};
+
+export const MATCHING_LIST_EXAMPLES = {
+  matching: { value: matchingSummary(matchingDetail) },
+  matchingIncomplete: { value: matchingSummary(matchingIncompleteDetail) },
+};

@@ -43,10 +43,16 @@ export class QuizAuthoringService implements QuizAuthoringUseCasePort {
 
   async list(ownerId: string): Promise<QuizSummary[]> {
     const quizzes = await this.repository.listOwned(ownerId);
-    return quizzes.map(({ questions, ...quiz }) => ({
-      ...quiz,
-      questionCount: questions.length,
-      hostable: quizReadiness({ ...quiz, questions }).hostable,
-    }));
+    return quizzes.map(({ questions, ...quiz }) => {
+      const { hostable, errors } = quizReadiness({ ...quiz, questions });
+      return {
+        ...quiz,
+        questionCount: questions.length,
+        hostable,
+        ...(questions.some(({ type }) => type === 'matching')
+          ? { errors }
+          : {}),
+      };
+    });
   }
 }

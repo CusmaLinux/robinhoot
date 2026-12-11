@@ -1,0 +1,16 @@
+{
+  "title": "Historical True/False draft",
+  "questions": [
+    {
+      "id": "be8a38b6-a0d3-471d-ae6d-85ec218df802",
+      "type": "true-false",
+      "prompt": "Every plant has flowers.",
+      "options": [
+        { "id": "00000000-0000-4000-8000-000000000001", "text": "True" },
+        { "id": "00000000-0000-4000-8000-000000000002", "text": "False" }
+      ],
+      "correctOptionIds": ["00000000-0000-4000-8000-000000000002"],
+      "durationSeconds": 20
+    }
+  ]
+}
