@@ -23,6 +23,16 @@ import { TeacherSessionKyselyAdapter } from './adapters/out/teacher-session.kyse
 import { TEACHER_SESSION_REPOSITORY_PORT } from '../application/ports/out/teacher-session.repository.port';
 import { ACCESS_TOKEN_SECONDS } from '../domain/teacher-session';
 
+import {
+  TEACHER_REGISTRATION_POLICY,
+  TEACHER_VERIFICATION_MAIL,
+  TEACHER_VERIFICATION_REPOSITORY,
+} from '../application/ports/out/teacher-verification.port';
+import { TeacherVerificationService } from '../application/services/teacher-verification.service';
+import { TeacherVerificationKyselyAdapter } from './adapters/out/teacher-verification.kysely.adapter';
+import { GmailTeacherVerificationAdapter } from './adapters/out/gmail-teacher-verification.adapter';
+import { teacherRegistrationPolicy } from './teacher-registration.config';
+
 @Global()
 @Module({
   imports: [
@@ -40,6 +50,19 @@ import { ACCESS_TOKEN_SECONDS } from '../domain/teacher-session';
     ValidateTokenService,
     LogoutService,
     TeacherSessionService,
+    TeacherVerificationService,
+    {
+      provide: TEACHER_REGISTRATION_POLICY,
+      useFactory: teacherRegistrationPolicy,
+    },
+    {
+      provide: TEACHER_VERIFICATION_MAIL,
+      useClass: GmailTeacherVerificationAdapter,
+    },
+    {
+      provide: TEACHER_VERIFICATION_REPOSITORY,
+      useClass: TeacherVerificationKyselyAdapter,
+    },
     // Port tokens (useExisting maps Symbol → Service class for @Inject resolution)
     { provide: LOGIN_USE_CASE_PORT, useExisting: LoginService },
     { provide: REGISTER_USE_CASE_PORT, useExisting: RegisterService },

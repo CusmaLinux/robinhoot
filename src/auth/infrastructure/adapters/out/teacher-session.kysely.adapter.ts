@@ -28,6 +28,29 @@ const sessionColumns = [
   'teacher_sessions.absolute_expires_at as absoluteExpiresAt',
 ] as const;
 
+export function insertTeacherSession(
+  db: Kysely<Database>,
+  input: TeacherSessionIdentity & { refreshHash: string; rememberMe: boolean },
+) {
+  const limits = input.rememberMe
+    ? TEACHER_SESSION_LIMITS.persistent
+    : TEACHER_SESSION_LIMITS.standard;
+
+  return db
+    .insertInto('teacher_sessions')
+    .values({
+      id: input.id,
+      user_id: input.userId,
+      token_version: input.tokenVersion,
+      refresh_hash: input.refreshHash,
+      remember_me: input.rememberMe,
+      idle_expires_at: sql<Date>`${now} + ${limits.idleSeconds}::integer * interval '1 second'`,
+      absolute_expires_at: sql<Date>`${now} + ${limits.absoluteSeconds}::integer * interval '1 second'`,
+    })
+    .returning(sessionColumns)
+    .executeTakeFirstOrThrow();
+}
+
 @Injectable()
 export class TeacherSessionKyselyAdapter implements TeacherSessionRepositoryPort {
   constructor(@Inject(KYSELY_TOKEN) private readonly db: Kysely<Database>) {}
@@ -38,29 +61,13 @@ export class TeacherSessionKyselyAdapter implements TeacherSessionRepositoryPort
       rememberMe: boolean;
     },
   ) {
-    const limits = input.rememberMe
-      ? TEACHER_SESSION_LIMITS.persistent
-      : TEACHER_SESSION_LIMITS.standard;
-
     await this.db
       .deleteFrom('teacher_sessions')
       .where('user_id', '=', input.userId)
       .where((eb) => eb.or([eb.not(active), eb.not(currentVersion)]))
       .execute();
 
-    return this.db
-      .insertInto('teacher_sessions')
-      .values({
-        id: input.id,
-        user_id: input.userId,
-        token_version: input.tokenVersion,
-        refresh_hash: input.refreshHash,
-        remember_me: input.rememberMe,
-        idle_expires_at: sql<Date>`${now} + ${limits.idleSeconds}::integer * interval '1 second'`,
-        absolute_expires_at: sql<Date>`${now} + ${limits.absoluteSeconds}::integer * interval '1 second'`,
-      })
-      .returning(sessionColumns)
-      .executeTakeFirstOrThrow();
+    return insertTeacherSession(this.db, input);
   }
 
   rotate(refreshHash: string, nextHash: string) {

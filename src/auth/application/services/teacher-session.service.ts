@@ -34,15 +34,31 @@ export class TeacherSessionService {
     user: UserEntity,
     rememberMe: boolean,
   ): Promise<TeacherSessionGrant> {
+    return this.issue(async (credentials) => ({
+      ...(await this.sessions.create({
+        ...credentials,
+        userId: user.id,
+        tokenVersion: user.tokenVersion,
+        rememberMe,
+      })),
+      email: user.email,
+      roles: user.roles,
+    }));
+  }
+
+  async issue(
+    persist: (credentials: {
+      id: string;
+      refreshHash: string;
+    }) => Promise<(TeacherSession & TeacherSessionAccount) | undefined>,
+  ): Promise<TeacherSessionGrant> {
     const refreshToken = randomBytes(32).toString('base64url');
-    const session = await this.sessions.create({
+    const session = await persist({
       id: randomUUID(),
-      userId: user.id,
-      tokenVersion: user.tokenVersion,
       refreshHash: hashRefreshToken(refreshToken),
-      rememberMe,
     });
-    return this.grant(session, user, refreshToken);
+    if (!session) throw new UnauthorizedException('Unauthorized');
+    return this.grant(session, session, refreshToken);
   }
 
   async renew(token?: string): Promise<TeacherSessionGrant> {

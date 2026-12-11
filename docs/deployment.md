@@ -84,11 +84,31 @@ metadata and unrelated workspace data. The runtime uses a non-root user and
 production dependencies. Swagger is a runtime dependency because bootstrap
 imports it even when production disables its routes.
 
+## Teacher registration environment
+
+Set these values under **Environment** on the Render API service when preparing the teacher verification rollout. See the [hosted environment example](contracts/teacher-email-verification.md#hosted-on-render) for a complete set of values. Keep the roster in Neon and use the [CSV import](contracts/teacher-email-verification.md#maintain-the-institutional-roster) for routine changes.
+
+| Variable | Render configuration |
+| --- | --- |
+| `DATABASE_URL` | Keep the existing secret for the direct Neon database connection. The roster uses this same database. |
+| `CORS_ORIGIN` | Include `https://robinhoot-ui.pages.dev` exactly, without a trailing slash. Retain other intentionally allowed origins in the comma-separated list. |
+| `REGISTRATION_MODE` | Keep `closed` until the release, UI route, and localhost Gmail flow are ready. Use `verification` for the first hosted check with a controlled inbox, then import the institutional roster. |
+| `VERIFICATION_UI_URL` | `https://robinhoot-ui.pages.dev/verify-teacher` |
+| `GMAIL_CLIENT_ID` | OAuth client ID created for Gmail API delivery. |
+| `GMAIL_CLIENT_SECRET` | OAuth client secret stored only in the API environment. |
+| `GMAIL_REFRESH_TOKEN` | Secret refresh token authorized by `cusmalinux.robinhoot@gmail.com` for `gmail.send`. |
+| `EMAIL_DOMAIN` | Optional. The API uses `itp.edu.co` and accepts that same value if explicitly configured. |
+| `EMAIL_EXCEPTIONS` | Optional. Store approved external addresses as a comma-separated list in the private API environment. |
+
+If you configured earlier prefixed versions of the settings above, move their values to the new names when updating the release. If `TEACHER_EMAIL_ALLOWLIST` was configured previously, convert it to the one-column CSV and import it before inviting teachers. After confirming the import, remove the old variable from Render. The API reads the institutional roster from PostgreSQL.
+
+The container applies both teacher migrations at startup. An authorized operator can run the CSV import from a trusted workstation using a temporary direct URL for the same Neon database. Adding a teacher is a database operation and takes effect without a Render restart. Verification mail uses the Gmail HTTPS API on port 443, so it can run on Render Free. The Gmail API settings replace `TEACHER_SMTP_APP_PASSWORD`. [Authorize the Gmail sender](contracts/teacher-email-verification.md#authorize-the-gmail-sender) · [Render email delivery](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+
 ## First deployment
 
 1. In Neon, select the project/database intended for the deployed API. Choose a
    Render region near the Neon region. Copy the **direct** connection string
-   with pooling disabled. Store it only in Render. The API and migrations parse
+   with pooling disabled. Store the API credential as a Render secret. The API and migrations parse
    `DATABASE_URL` and enforce certificate verification even if the supplied URL
    has `sslmode=require`. URL query options cannot disable TLS verification.
    Existing `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD` remain available

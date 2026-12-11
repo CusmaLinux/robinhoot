@@ -141,6 +141,36 @@ $ mau deploy
  
  While the application follows Hexagonal Architecture and Vertical Slices, the database schema and migrations are treated as centralized, cross-cutting infrastructure. Feature modules (like `users` or `products`) interact with Kysely via their Outbound Adapters (e.g., `user.kysely.adapter.ts`).
 
+## Test teacher email verification
+
+Use the [localhost and Render environment examples](docs/contracts/teacher-email-verification.md#example-environments) to configure the API, UI origin, database, and Gmail OAuth settings.
+
+## Add a teacher to the roster
+
+Keep a private CSV with an `email` header and one approved `@itp.edu.co` address per row. To add a teacher, append their address to the **full roster**. The import removes addresses that are missing from the submitted file. It updates eligibility only and sends zero emails. Keep the CSV outside Git.
+
+Run the import from a checkout that includes the roster command. It uses the database selected by your shell and local configuration. With local `DB_*` settings and no `DATABASE_URL`, changes go to local PostgreSQL. For the live roster, connect to the same Neon database the Render API uses after the release has applied the allowlist migration.
+
+In Bash, enter the direct Neon connection URL at the hidden prompt and preview the import. This keeps the URL out of your shell history. The exported URL takes precedence over local `DB_*` settings and any URL in `.env`.
+
+```bash
+IFS= read -r -s -p 'Production Neon DATABASE_URL: ' DATABASE_URL &&
+  printf '\n' &&
+  test -n "$DATABASE_URL" &&
+  export DATABASE_URL &&
+  pnpm run teachers:allowlist /path/to/teachers.csv
+```
+
+For one new teacher, confirm that the preview shows the expected addition and zero removals. In the same shell, apply the CSV and clear the temporary credential when finished.
+
+```bash
+test -n "${DATABASE_URL:-}" &&
+  pnpm run teachers:allowlist /path/to/teachers.csv --apply
+unset DATABASE_URL
+```
+
+The live API reads the updated roster on the next request. With `REGISTRATION_MODE=verification`, the teacher can register and receive a verification email without a Render redeploy. Leave that mode enabled while signup is open. Keep the CSV and the command output private. [Roster operations](docs/contracts/teacher-email-verification.md#maintain-the-institutional-roster) · [Render environment changes](docs/deployment.md#teacher-registration-environment)
+
 ## AI assistants: OpenCode and Codex
 
 This project supports [OpenCode](https://opencode.ai/docs) and Codex from the same checkout. Both read `AGENTS.md`, share domain skills, OpenSpec artifacts, and Fallow configuration. Switching assistants does not require moving specifications or changing application code. Conversation history stays in the assistant where it was created.
